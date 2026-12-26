@@ -761,5 +761,5 @@ def build_signal_stack(company_id: int, ctx: JobContext | None = None, origin: s
     db.update("companies", company_id, {"status": "stack_ready", "updated_at": db.now()})
     summary = {"competitors_found": len(comps), "competitors_approved": sum(c["status"] == "approved" for c in comps),
                "sources_added": added, "sources_auto_approved": approved}
-    step(f"Signal Stack built: {summary}")
+    step(f"Found {len(comps)} possible competitors and added {added} news sources")
     return summary
