@@ -31,7 +31,7 @@ Tested on 297 homepages of companies that were not used for training in any form
 ## Other settings that were measured
 
 * **Importance:** adding meaning to word matching raised the agreement (AUC) with 162 earlier judgements from 0.65 to 0.74. Those judgements were made by a
-  language model and the setting was chosen on the same 162 items, so this is a hint, not a proof. The page `/accuracy` measures it with human answers.
+  language model and the setting was chosen on the same 162 items, so this is a hint, not a proof. The page `/accuracy` measures it with human answers; until those exist it shows an AI assistant's marks, clearly named as such.
 * **Same story:** on the demo data 30 reports were joined into 14 stories. Read by eye, one join looked wrong.
 
 ## Train it again

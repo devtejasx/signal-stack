@@ -1,4 +1,5 @@
 """Tests for the offline models, the new pages and who may do what. No network and no AI service is used."""
+import json
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -334,3 +335,18 @@ def test_full_scan_without_internet_still_gives_a_result(monkeypatch):
     from signalstack.profile import get_profile
     p = get_profile(cid)
     assert p["industry"] == "IT services" and p["coverage"]["level"] == "partial" and pipeline.scan_position(cid) == 4
+
+
+def test_ai_marks_are_never_shown_as_a_persons(site):
+    from signalstack import evaluate
+    ids = {r["id"] for r in evaluate.sample()}
+    marks = json.loads(evaluate.AI_MARKS.read_text(encoding="utf-8"))["marks"]
+    assert set(marks) == ids and len(ids) == 100
+    db.execute("DELETE FROM labels")
+    page = site.get("/accuracy").text
+    assert "First check by an AI assistant" in page and "Checked by a person" not in page
+    for i in sorted(ids)[:20]:
+        db.insert("labels", {"sample_id": i, "subject": "market", "important": 0, "supported": 1, "created_at": db.now()})
+    page = site.get("/accuracy").text
+    assert "Checked by a person (20 items)" in page and "AI assistant" not in page
+    db.execute("DELETE FROM labels")

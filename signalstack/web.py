@@ -311,7 +311,7 @@ def accuracy_page(request: Request):
     rows = evaluate.sample()
     left = [r for r in rows if r["id"] not in marked]
     return render(request, "accuracy.html", item=left[0] if left and not config.ONLINE else None, r=evaluate.results(), left=len(left),
-                  model=_model_card())
+                  ai=evaluate.ai_results(), model=_model_card())
 
 
 def _model_card() -> dict:

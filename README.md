@@ -18,7 +18,8 @@ machine-learning models. A language model is optional and only improves the word
 * **Useful / Not useful** buttons: the ranking learns what this user cares about.
 * **What changed:** this week against last week, reported only when the difference is too big to be chance.
 * **Ask a question:** answers with links to the sources, or "I don't know".
-* **Accuracy test:** 100 frozen records to mark by hand at `/accuracy`, scored for the first version and the current one.
+* **Accuracy test:** 100 frozen records to mark by hand at `/accuracy`, scored for the first version and the current one. An AI assistant did a
+  first pass (`evals/ai_marks.json`), shown as such until a person has marked 20.
 * **Accounts and Postgres:** guests can start right away; an account keeps their companies. Set `DATABASE_URL` to keep data online.
 * **New design:** plain language, light and dark, phone friendly.
 

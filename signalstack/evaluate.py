@@ -4,6 +4,9 @@ evals/sample.json holds 100 real records, frozen. On the page /accuracy a person
 for that company, and does our explanation match the source? The system's own answers to the first two are hidden while marking.
 Then the current code is scored on the same records, next to the version before the fixes.
 
+evals/ai_marks.json holds a first pass by an AI assistant. It is shown under its own heading until a person has marked 20 items, and the
+two are never mixed.
+
     python -m signalstack.evaluate            print the scores
     python -m signalstack.evaluate --sample   build the sample again (only before marking has started)
 """
@@ -19,6 +22,7 @@ from pathlib import Path
 from . import config, db
 
 SAMPLE = config.ROOT / "evals" / "sample.json"
+AI_MARKS = config.ROOT / "evals" / "ai_marks.json"
 
 
 def sample() -> list[dict]:
@@ -71,9 +75,16 @@ def _importance(pairs: list[tuple[int, int]]) -> dict:
     return {"right": sum(p == t for p, t in pairs) / len(pairs), "precision": tp / said if said else None, "recall": tp / real if real else None}
 
 
-def results() -> dict:
+def ai_results() -> dict:
+    """Scores against the AI assistant's marks: a rough check, not a replacement for a person's."""
+    return results(json.loads(AI_MARKS.read_text(encoding="utf-8"))["marks"]) if AI_MARKS.exists() else {}
+
+
+def results(marks: dict[str, dict] | None = None) -> dict:
+    """Scores against a person's marks, or against the marks that are passed in."""
     rows = sample()
-    marks = {m["sample_id"]: m for m in db.q("SELECT * FROM labels")}
+    if marks is None:
+        marks = {m["sample_id"]: m for m in db.q("SELECT * FROM labels")}
     done = [r for r in rows if r["id"] in marks]
     out = {"total": len(rows), "marked": len(done), "ready": len(done) >= 20}
     if not done:
@@ -87,6 +98,9 @@ def results() -> dict:
     judged = [marks[r["id"]]["supported"] for r in done if marks[r["id"]]["supported"] >= 0]
     if judged:
         out["note_ok"], out["note_n"] = sum(judged) / len(judged), len(judged)
+    shown = [marks[r["id"]]["supported"] for r in done if r["id"] in now and now[r["id"]]["important"] and marks[r["id"]]["supported"] >= 0]
+    if shown:
+        out["note_ok_important"] = sum(shown) / len(shown)
     out["wrong"] = [{**r, "ours": now[r["id"]], "yours": marks[r["id"]]} for r in done if r["id"] in now and
                     now[r["id"]]["about"] != marks[r["id"]]["subject"]][:10]
     return out
@@ -99,8 +113,8 @@ def main() -> None:
             raise SystemExit("Marking has already started; a new sample would make those answers useless.")
         build_sample()
         return
-    r = results()
-    print(json.dumps({k: v for k, v in r.items() if k != "wrong"}, indent=1))
+    for who, r in (("a person", results()), ("an AI assistant", ai_results())):
+        print("Marked by", who, json.dumps({k: v for k, v in r.items() if k != "wrong"}, indent=1))
 
 
 if __name__ == "__main__":
