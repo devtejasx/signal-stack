@@ -7,6 +7,9 @@ Then the current code is scored on the same records, next to the version before 
 evals/ai_marks.json holds a first pass by an AI assistant. It is shown under its own heading until a person has marked 20 items, and the
 two are never mixed.
 
+evals/new_items.json is the harder test: news of companies that nobody had looked at while the rules were written. An AI assistant marked
+each item first, then judged the old and the new explanation in random order without knowing which was which.
+
     python -m signalstack.evaluate            print the scores
     python -m signalstack.evaluate --sample   build the sample again (only before marking has started)
 """
@@ -23,6 +26,7 @@ from . import config, db
 
 SAMPLE = config.ROOT / "evals" / "sample.json"
 AI_MARKS = config.ROOT / "evals" / "ai_marks.json"
+NEW_ITEMS = config.ROOT / "evals" / "new_items.json"
 
 
 def sample() -> list[dict]:
@@ -80,6 +84,21 @@ def ai_results() -> dict:
     return results(json.loads(AI_MARKS.read_text(encoding="utf-8"))["marks"]) if AI_MARKS.exists() else {}
 
 
+def new_items() -> dict:
+    """Old and new explanations on companies the rules had never seen (blind test, marked by an AI assistant)."""
+    if not NEW_ITEMS.exists():
+        return {}
+    d = json.loads(NEW_ITEMS.read_text(encoding="utf-8"))
+    out = {"companies": d["companies"], "date": d["date"], "n": len(d["items"])}
+    for name in ("before", "now"):
+        rows = [(r, r[name]) for r in d["items"]]
+        shown = [a["right"] for _, a in rows if a["important"]]
+        out[name] = {"note": sum(a["right"] for _, a in rows) / len(rows), "note_important": sum(shown) / len(shown) if shown else None,
+                     "about": sum(a["about"] == r["about"] for r, a in rows) / len(rows),
+                     **_importance([(a["important"], r["important"]) for r, a in rows])}
+    return out
+
+
 def results(marks: dict[str, dict] | None = None) -> dict:
     """Scores against a person's marks, or against the marks that are passed in."""
     rows = sample()
@@ -95,10 +114,10 @@ def results(marks: dict[str, dict] | None = None) -> dict:
         if have:
             out[name] = {"n": len(have), "about": sum(ans[r["id"]]["about"] == marks[r["id"]]["subject"] for r in have) / len(have),
                          **_importance([(ans[r["id"]]["important"], marks[r["id"]]["important"]) for r in have])}
-    judged = [marks[r["id"]]["supported"] for r in done if marks[r["id"]]["supported"] >= 0]
+    judged = [marks[r["id"]]["supported"] for r in done if marks[r["id"]].get("supported", -1) >= 0]
     if judged:
         out["note_ok"], out["note_n"] = sum(judged) / len(judged), len(judged)
-    shown = [marks[r["id"]]["supported"] for r in done if r["id"] in now and now[r["id"]]["important"] and marks[r["id"]]["supported"] >= 0]
+    shown = [marks[r["id"]]["supported"] for r in done if r["id"] in now and now[r["id"]]["important"] and marks[r["id"]].get("supported", -1) >= 0]
     if shown:
         out["note_ok_important"] = sum(shown) / len(shown)
     out["wrong"] = [{**r, "ours": now[r["id"]], "yours": marks[r["id"]]} for r in done if r["id"] in now and
@@ -115,6 +134,7 @@ def main() -> None:
         return
     for who, r in (("a person", results()), ("an AI assistant", ai_results())):
         print("Marked by", who, json.dumps({k: v for k, v in r.items() if k != "wrong"}, indent=1))
+    print("New companies", json.dumps(new_items(), indent=1))
 
 
 if __name__ == "__main__":

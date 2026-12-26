@@ -55,6 +55,18 @@ SE_SITES = ["stackoverflow", "superuser", "serverfault", "softwareengineering", 
             "freelancing", "cooking", "fitness", "parenting", "health"]
 
 
+def is_app_of(name: str, domain: str, app: dict) -> bool:
+    """Does this app belong to that company? The whole name has to be there: "Hybrid Animals" is not the app of Danimals."""
+    if (domain or "").split(".")[0] in domain_of(app.get("sellerUrl") or "").split("."):
+        return True
+    wanted = "".join(re.findall(r"[a-z0-9]+", (name or "").lower()))
+
+    def named(text: str) -> bool:
+        words = re.findall(r"[a-z0-9]+", text.lower())
+        return any("".join(words[i:j]) == wanted for i in range(len(words)) for j in range(i + 1, min(i + 5, len(words) + 1)))
+    return bool(wanted) and any(named(app.get(k) or "") for k in ("sellerName", "trackName"))
+
+
 def credibility_for(stype: str, url: str = "") -> float:
     d = "." + domain_of(url or "")
     base = TYPE_CREDIBILITY.get(stype, 0.5)
@@ -537,9 +549,7 @@ def _candidates(company_id: int, comps: list[dict], step, quick: bool = False) -
             break
         for cc in ("in", "us"):
             hits = adapters.itunes_search(c["name"], cc, 4)
-            match = next((h for h in hits if c["domain"].split(".")[0] in (h.get("sellerUrl") or "").lower()
-                          or c["name"].lower().replace(" ", "") in (h.get("sellerName") or "").lower().replace(" ", "")
-                          or c["name"].lower().replace(" ", "") in (h.get("trackName") or "").lower().replace(" ", "")), None)
+            match = next((h for h in hits if is_app_of(c["name"], c["domain"], h)), None)
             if match:
                 add(category="customers", type="appstore_reviews", name=f"{c['name']} app reviews (alternative)",
                     url=match.get("trackViewUrl"), competitor=c,

@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import time
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -23,7 +24,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from . import config, db, llm
-from .ml import ground, insight, learn, subject
+from .ml import events, ground, insight, learn, subject
 from .ml.embed import embed
 from .jobs import JobContext
 from .profile import FIELD_LABEL, get_profile, interest_document, profile_summary_for_prompt
@@ -32,31 +33,9 @@ from .textutil import STOP, age_days, domain_of, tokens, truncate
 _vader = SentimentIntensityAnalyzer()
 NOT_MATERIAL = 0.55
 SIGNIFICANT_RELEVANCE, SIGNIFICANT_SCORE = 0.55, 0.46
+CLEAR_RELEVANCE, CLEAR_IMPACT = 0.45, 0.65
 _EVERGREEN = re.compile(r"^(how (to|do|does|can|much)|what (is|are)\b|do you know how|top \d+|\d+ best|best \d+|list of|beginner)|step[- ]by[- ]step|"
                         r"share price live|direct[ -]plan|direct[ -]growth|\bguide\b|^comment on:", re.I)
-
-TOPICS: list[tuple[str, float, str]] = [
-    # (topic, impact weight, regex)
-    ("regulation", 0.9, r"\b(regulat\w*|policy|polic(y|ies)|law|bill|act|rule[sd]?|guideline|compliance|ban(ned|s)?|cap(ped|s)?|"
-                        r"visa|permit|immigration|government|ministry|minister|court|ruling|sebi|rbi|ugc|fda|gdpr|tax|tariff|"
-                        r"license|licence|mandate|parliament|senate|congress)\b"),
-    ("pricing", 0.85, r"\b(pric(e|es|ing)|fee[s]?|discount|cheaper|subscription|plan[s]?|cost[s]?|tariff|free tier|"
-                      r"commission|refund|offer[s]?)\b"),
-    ("acquisition", 0.85, r"\b(acquir\w*|acquisition|merger|merge[sd]?|buyout|takeover|consolidat\w*)\b"),
-    ("product_launch", 0.8, r"\b(launch\w*|unveil\w*|introduc\w*|rolls? out|new (feature|product|service|app|platform|programme|program)|"
-                            r"releas\w*|debut\w*)\b"),
-    ("funding", 0.75, r"\b(rais(es|ed|ing)|funding|series [a-f]|seed round|invest\w*|valuation|ipo|unicorn|backed)\b"),
-    ("partnership", 0.7, r"\b(partner\w*|tie[- ]?up|collaborat\w*|alliance|mou|joint venture|teams up)\b"),
-    ("expansion", 0.7, r"\b(expan\w*|enters?|new (office|market|campus|city|country)|opens?|international|global)\b"),
-    ("people", 0.55, r"\b(hir(es|ed|ing)|layoff\w*|appoint\w*|ceo|cto|cfo|founder|resign\w*|job cuts|headcount)\b"),
-    ("complaint", 0.7, r"\b(complain\w*|scam|fraud|worst|terrible|refund|cheat\w*|poor|bad service|disappoint\w*|issue[s]?|"
-                       r"problem[s]?|not working|crash\w*|rejected|delay\w*)\b"),
-    ("demand_data", 0.65, r"\b(enrol\w*|admission\w*|applications?|demand|surge|decline|drop|fall|rise|record|survey|report|"
-                          r"data|statistics|percent|%|growth|market size)\b"),
-    ("technology", 0.6, r"\b(ai|artificial intelligence|genai|chatgpt|llm|automation|platform|digital|app)\b"),
-]
-TOPIC_IMPACT = {t: w for t, w, _ in TOPICS}
-TOPIC_RX = [(t, re.compile(rx, re.I)) for t, _, rx in TOPICS]
 
 THREAT_RX = re.compile(r"\b(ban|cap|restrict\w*|tighten\w*|crackdown|decline\w*|drop\w*|fall\w*|falls|cut\w*|halt\w*|"
                        r"suspend\w*|reject\w*|scam|fraud|lawsuit|fine[ds]?|penalt\w*|layoff\w*|loss\w*|delay\w*|"
@@ -86,12 +65,31 @@ OWNERS = {"regulation": "Founder + Compliance", "pricing": "Founder + Growth", "
 
 
 def classify_topic(text: str) -> str:
-    best, best_n = "other", 0
-    for t, rx in TOPIC_RX:
-        n = len(rx.findall(text))
-        if n > best_n:
-            best, best_n = t, n
-    return best
+    return events.detect(text)["topic"]
+
+
+def read_event(it: dict, sub: dict, source_type: str = "") -> tuple[dict, str]:
+    """What happened (see ml/events.py), and what part the company it is about plays in it."""
+    title, text = it["title"] or "", it["snippet"] or ""
+    found = events.detect(title, text, it.get("sentiment") or 0.0)
+    names = subject.name_variants(sub["name"])
+    if sub["kind"] == "own":
+        found = {**found, "impact": max(found["impact"], 0.6)}  # news about ourselves matters more than the same news about others
+    if title.startswith("★") or sub["kind"] not in ("competitor", "own") or sub["kind"] == "own" and found["event"] != "takeover":
+        return found, "doer"
+    if source_type in ("webpage", "site_updates") and not subject.mentions(title, names):
+        event = "webpage" if source_type == "webpage" else "their_post"  # their own page does not need to name them
+        topic, impact = events.EVENTS[event]
+        return {**found, "event": event, "topic": topic, "impact": impact}, "doer"
+    if found["event"] in ("discussion", "webpage"):
+        return found, "doer"
+    part = events.role(title, text, names, found)
+    if found["event"] == "takeover" and part == "doer" and not subject.mentions(title, names) and events.buys_in(text, names):
+        part = "buyer"
+    if part == "buyer":
+        topic, impact = events.EVENTS["buying"]
+        return {**found, "event": "buying", "topic": topic, "impact": impact}, "doer"
+    return found, "doer" if sub["kind"] == "own" else part
 
 
 def publisher_credibility(source_cred: float, publisher: str, url: str, stype: str) -> float:
@@ -179,20 +177,20 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         text = texts[idx]
         # --- relevance (strategic, company-specific)
         hits_company = _entity_hits(text, [company["name"], company["domain"].split(".")[0]])
-        hits_comp = _entity_hits(text, comp_names)
+        hits_comp = [n for n in comp_names if subject.mentions(text, [n])]
+        about = subject.detect(it, company, comp_by_id, src)
         hits_geo = _entity_hits(text, geos)
         kw_overlap = len(kw_terms & set(tokens(text))) / max(1, min(6, len(kw_terms)))
         fs = sorted(facet_sims[idx].tolist(), reverse=True)
         top1, top3 = fs[0], sum(fs[:3]) / max(1, len(fs[:3]))
         best_facet = facets[int(facet_sims[idx].argmax())]
         rel = min(1.0, 0.9 * top1 + 0.6 * top3 + 1.5 * float(rel_raw[idx]) + 0.15 * min(1.0, kw_overlap)
-                  + (0.3 if hits_company else 0) + (0.25 if hits_comp or it["competitor_id"] else 0)
+                  + (0.3 if hits_company else 0) + (0.25 if hits_comp or about["kind"] == "competitor" else 0)
                   + (0.08 if hits_geo else 0) + (0.25 if it["category"] == "internal" else 0))
         # --- topic, sentiment
-        topic = classify_topic(text)
-        if it["title"].startswith("★"):  # a review is a complaint or it is not; single words in it say little
-            topic = "complaint" if it["title"][1:2] in ("1", "2") else "other"
         sent = _vader.polarity_scores(text)["compound"]
+        found, part = read_event({**it, "sentiment": sent}, about, src["type"])
+        topic = found["topic"]
         # --- recency / novelty
         a = age_days(it["published_at"])
         recency = math.exp(-a / 10) if a is not None else 0.45
@@ -206,24 +204,16 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         verification = verification_for(src["type"], it["url"] or "", it, cred)
         evidence = min(1.0, EVIDENCE[verification] + 0.1 * min(2, it["corroborations"] or 0))
         # --- impact / urgency / polarity
-        impact = TOPIC_IMPACT.get(topic, 0.4) * (0.45 + 0.55 * rel)
+        impact = (found["impact"] if part == "doer" else 0.4) * (0.45 + 0.55 * rel)
         threat_n, opp_n = len(THREAT_RX.findall(text)), len(OPP_RX.findall(text))
         urgency = 0.25 + 0.3 * recency + (0.25 if URGENT_RX.search(text) else 0) + (0.1 if topic == "regulation" else 0) \
             + (0.1 if sent < -0.4 else 0)
         urgency = min(1.0, urgency)
-        if src["category"] == "competitors" and topic in ("product_launch", "funding", "pricing", "expansion", "partnership", "acquisition"):
-            polarity = "threat"
-        elif src["category"] == "customers" and it["competitor_id"] and (sent < -0.2 or topic == "complaint"):
-            polarity = "opportunity"  # customers unhappy with an alternative
-        elif threat_n > opp_n or (sent < -0.35 and threat_n):
-            polarity = "threat"
-        elif opp_n > threat_n:
-            polarity = "opportunity"
-        else:
-            polarity = "neutral"
+        polarity = "threat" if threat_n > opp_n or (sent < -0.35 and threat_n) else "opportunity" if opp_n > threat_n else "neutral"
+        polarity = insight.polarity_of(found["event"], about["kind"], part, polarity)
         base = 0.30 * rel + 0.22 * impact + 0.15 * urgency + 0.11 * cred + 0.11 * recency + 0.11 * novelty
         score = base * (0.35 + 0.65 * min(1.0, rel / 0.5))  # relevance gate: off-topic items cannot rank high
-        evergreen = bool(_EVERGREEN.search(it["title"])) and src["type"] not in ("webpage", "site_updates")
+        evergreen = (found["event"] == "guide" or bool(_EVERGREEN.search(it["title"]))) and src["type"] not in ("webpage", "site_updates")
         if evergreen:
             score *= 0.6
         note = (db.loads(it["analysis"], {}) or {}).get("interpretation") or {}
@@ -233,8 +223,11 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         liked, weight, liked_why = taste.get(it["id"], (None, 0.0, ""))
         if liked is not None:  # up to 50 % higher or lower, depending on how many clicks there are to learn from
             score = min(1.0, score * (1 + weight * (2 * liked - 1)))
-        significant = int(rel >= SIGNIFICANT_RELEVANCE and score >= SIGNIFICANT_SCORE and not it["dup_of"] and not evergreen)
-        about = subject.detect(it, company, comp_by_id, src)
+        near = insight.closeness({**it, "relevance": rel}, about["kind"], src["type"])
+        clear = near == "near" and part == "doer" and found["impact"] >= CLEAR_IMPACT  # a clear event needs a little less relevance
+        significant = int(rel >= (CLEAR_RELEVANCE if clear else SIGNIFICANT_RELEVANCE) and score >= SIGNIFICANT_SCORE and not it["dup_of"]
+                          and not evergreen and insight.matters(found["event"], about["kind"], part, near))
+        by_model = it["analysed_by"] not in (None, "rule-based", "built-in ML")  # a language model's own judgement is kept
         why = []
         if liked_why:
             why.append(liked_why)
@@ -261,8 +254,8 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
             "topic": topic, "sentiment": round(sent, 3), "relevance": round(rel, 3), "impact": round(impact, 3),
             "urgency": round(urgency, 3), "credibility": round(cred, 3), "recency": round(recency, 3),
             "novelty": round(novelty, 3), "evidence_strength": round(evidence, 3), "score": round(score, 3),
-            "polarity": polarity if not (db.loads(it["analysis"], {}) or {}).get("interpretation") else it["polarity"] or polarity,
-            "verification": verification, "significant": significant if not it["analysed_by"] else it["significant"],
+            "polarity": (it["polarity"] or polarity) if by_model else polarity,
+            "verification": verification, "significant": it["significant"] if by_model else significant,
             "subject": about["kind"], "subject_name": about["name"], "personal": None if liked is None else round(liked, 3),
             "explanation": "; ".join(why)}))
         n += 1
@@ -348,7 +341,7 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
                 why_not = _note_problem(d, it, sub, company["name"], known)
                 if why_not:  # the model's note is not trustworthy: use the offline note instead, and say why
                     d, replaced = None, replaced + 1
-                    analysis = _rule_interpretation(company_id, it, p, sub, company["name"])
+                    analysis = _rule_interpretation(company_id, it, p, sub, company["name"], (srcs.get(it["source_id"]) or {}).get("type", ""))
                     analysis["replaced_ai_note"] = why_not
                     db.update("items", it["id"], {"analysis": analysis, "analysed_by": "built-in ML", "analysed_at": db.now()})
                     done += 1
@@ -371,7 +364,8 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
                     "significant": int(material and (it["relevance"] or 0) >= 0.2 and (it["score"] or 0) >= 0.2),
                     "analysed_by": used, "analysed_at": db.now()})
             else:
-                db.update("items", it["id"], {"analysis": _rule_interpretation(company_id, it, p, sub, company["name"]),
+                db.update("items", it["id"], {"analysis": _rule_interpretation(company_id, it, p, sub, company["name"],
+                                                                                       (srcs.get(it["source_id"]) or {}).get("type", "")),
                                               "analysed_by": "built-in ML",
                                               "analysed_at": db.now()})
             done += 1
@@ -399,16 +393,21 @@ def _note_problem(d: dict, it: dict, sub: dict, us: str, known: str) -> str:
     return "; ".join(bad)
 
 
-def _rule_interpretation(company_id: int, it: dict, p: dict, sub: dict | None = None, us: str = "") -> dict:
-    """The offline note, written from the event type and who the record is about (see ml/insight.py)."""
+def _rule_interpretation(company_id: int, it: dict, p: dict, sub: dict | None = None, us: str = "", source_type: str | None = None) -> dict:
+    """The offline note, written from the event, who the record is about and how close it is to us (see ml/insight.py)."""
     us = us or p.get("name") or "your company"
     sub = sub or {"kind": it.get("subject") or "market", "name": it.get("subject_name") or "the market"}
-    text = f"{it['title']} {it['snippet'] or ''}"
-    matched = [o for o in (p.get("offerings", []) + p.get("category_keywords", [])) if o and len(set(tokens(o)) & set(tokens(text))) >= 2]
+    if source_type is None:
+        source_type = (db.scalar("SELECT type FROM sources WHERE id=?", (it["source_id"],)) if it.get("source_id") else "") or ""
+    found, part = read_event(it, sub, source_type)
+    words = set(tokens(f"{it['title']} {it['snippet'] or ''}"))
+
+    def named(phrases: list[str]) -> str:
+        """The first phrase that is in the text with all its words; one shared word would prove nothing."""
+        return next((x for x in phrases if x and len(set(tokens(x))) >= 2 and set(tokens(x)) <= words), "")
     prio = [v.get("text") for v in (p.get("intelligence", {}).get("growth_priorities") or []) if isinstance(v, dict) and v.get("text")]
-    prio = [x for x in prio if len(set(tokens(x)) & set(tokens(text))) >= 2]
-    note = insight.write_note(it, sub, us, it["topic"] or "other", it["polarity"] or "neutral", it["urgency"] or 0.5,
-                              matched[0] if matched else "", prio[0] if prio else "")
+    note = insight.write_note(it, sub, us, found, part, insight.closeness(it, sub["kind"], source_type), it["polarity"] or "neutral",
+                              it["urgency"] or 0.5, named(p.get("offerings", []) + p.get("category_keywords", [])), named(prio))
     note["material"] = bool(it["significant"])
     return {"evidence": {"title": it["title"], "snippet": it["snippet"], "url": it["url"], "publisher": it["publisher"],
                          "published_at": it["published_at"]},
@@ -430,6 +429,37 @@ def upgrade_old_records() -> int:
                 db.update("items", it["id"], {"analysis": new, "analysed_by": "built-in ML"})
                 fixed += 1
     return fixed
+
+
+def rewrite_notes(company_id: int) -> int:
+    """Read every record again with the current rules and write the offline notes again. Notes by a language model stay as they are."""
+    score_items(company_id)
+    company, p = db.one("SELECT name FROM companies WHERE id=?", (company_id,)), get_profile(company_id)
+    types = {s["id"]: s["type"] for s in db.q("SELECT id, type FROM sources WHERE company_id=?", (company_id,))}
+    rows = []
+    for it in db.q("SELECT * FROM items WHERE company_id=? AND analysed_by IN ('built-in ML', 'rule-based')", (company_id,)):
+        note = _rule_interpretation(company_id, it, p, None, company["name"], types.get(it["source_id"], ""))
+        kept = (db.loads(it["analysis"], {}) or {}).get("replaced_ai_note")
+        rows.append((it["id"], {"analysis": {**note, **({"replaced_ai_note": kept} if kept else {})}, "analysed_by": "built-in ML"}))
+    db.update_many("items", rows)
+    return len(rows)
+
+
+def upgrade_notes(seconds: float = 20) -> int:
+    """After an update of the rules: bring the saved companies up to date, one by one. What does not fit in the time waits for the next start."""
+    start, done = time.monotonic(), 0
+    fresh = {r["prompt_hash"] for r in db.q("SELECT prompt_hash FROM llm_cache WHERE provider='notes' AND response=?", (insight.VERSION,))}
+    for c in db.q("SELECT id FROM companies ORDER BY id"):
+        key = f"notes-{c['id']}"
+        if key in fresh:
+            continue
+        if time.monotonic() - start > seconds:
+            break
+        rewrite_notes(c["id"])
+        db.execute("INSERT INTO llm_cache(prompt_hash, provider, response, created_at) VALUES (?,?,?,?) ON CONFLICT (prompt_hash) "
+                   "DO UPDATE SET response=excluded.response", (key, "notes", insight.VERSION, db.now()))
+        done += 1
+    return done
 
 
 def analyse(company_id: int, ctx: JobContext | None = None, since: str | None = None) -> None:

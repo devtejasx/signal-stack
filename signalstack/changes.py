@@ -12,8 +12,8 @@ from datetime import datetime, timedelta, timezone
 from . import db
 
 WEEKS = 8
-TOPIC = {"regulation": "Rules & legal", "pricing": "Prices", "acquisition": "Deals", "product_launch": "Launches", "funding": "Funding",
-         "partnership": "Partnerships", "expansion": "Expansion", "people": "Hiring & layoffs", "complaint": "Complaints",
+TOPIC = {"regulation": "Rules & legal", "pricing": "Prices & costs", "acquisition": "Deals", "product_launch": "Launches", "funding": "Funding",
+         "partnership": "Partnerships", "expansion": "Growth & closures", "people": "Hiring & layoffs", "complaint": "Complaints",
          "demand_data": "Demand & numbers", "technology": "Technology", "other": "Other news"}
 
 

@@ -345,6 +345,9 @@ def test_ai_marks_are_never_shown_as_a_persons(site):
     db.execute("DELETE FROM labels")
     page = site.get("/accuracy").text
     assert "First check by an AI assistant" in page and "Checked by a person" not in page
+    assert "The harder test: 5 companies it had never seen" in page and "An AI marked them, not a person" in page
+    fresh = evaluate.new_items()
+    assert fresh["now"]["note"] > fresh["before"]["note"] and fresh["n"] == 82
     for i in sorted(ids)[:20]:
         db.insert("labels", {"sample_id": i, "subject": "market", "important": 0, "supported": 1, "created_at": db.now()})
     page = site.get("/accuracy").text

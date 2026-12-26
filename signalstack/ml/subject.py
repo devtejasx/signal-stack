@@ -7,6 +7,10 @@ against it, so a complaint about a competitor can never be explained as a compla
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+
+from . import company_kb
+from .embed import _pieces
 
 REVIEW_TYPES = ("appstore_reviews",)
 _SERVICE = (r"(?:app|ui|ux|platform|website|site|service|services|support|interface|navigation|customers?|users?|clients?|product|"
@@ -25,8 +29,31 @@ def name_variants(name: str, domain: str = "") -> list[str]:
 
 
 def mentions(text: str, names: list[str]) -> int:
-    low = (text or "").lower()
-    return max((len(re.findall(rf"(?<![a-z0-9]){re.escape(n.lower())}(?![a-z0-9])", low)) for n in names), default=0)
+    """How often is the company named? "Swiggy's Instamart" is Swiggy Instamart, but a "Honda Elevate" is not the app Elevate."""
+    def count(name: str) -> int:
+        found = [m.start() for m in _name_rx(name).finditer(text or "")]
+        return 0 if any(_others_product(text, at, name) for at in found) else len(found)
+    return max(map(count, names), default=0)
+
+
+@lru_cache(maxsize=4096)
+def _name_rx(name: str) -> re.Pattern:
+    words = r"(?:['’]s)?\s+".join(re.escape(w) for w in name.split())
+    return re.compile(rf"(?<![a-z0-9]){words}(?![a-z0-9])", re.I)
+
+
+def _others_product(text: str, at: int, name: str) -> bool:
+    """Is a one-word name another company's product ("Honda Elevate", "MarQ by Flipkart")? The word next to it is then a known company."""
+    if " " in name:
+        return False
+    after = re.match(r"\s+by\s+([A-Z][A-Za-z0-9&-]{2,})", text[at + len(name):])
+    if after and after.group(1).lower() != name.lower() and company_kb.find(after.group(1)):
+        return True
+    before = re.search(r"([A-Z][A-Za-z0-9&-]{2,}) $", text[:at])
+    if not before or before.group(1).lower() in (name.lower(), "rival"):
+        return False
+    kb = company_kb.find(before.group(1))
+    return bool(kb and kb["name"].lower() == before.group(1).lower() and len(_pieces(before.group(1).lower())) == 1)
 
 
 def detect(item: dict, own: dict, competitors: dict[int, str], source: dict | None = None) -> dict:

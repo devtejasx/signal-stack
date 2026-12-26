@@ -1,507 +1,407 @@
 {
  "marked_by": "an AI assistant, not a person",
  "date": "2026-12-26",
- "note": "Marked from the title, text and explanation only, before looking at the app's answers to questions 1 and 2. The importance rules were tuned earlier with other AI-made judgements on the demo data, so the importance scores are likely too high.",
+ "note": "Marked from the title and text only, before looking at the app's answers. The importance rules were tuned earlier with other AI-made judgements on the same demo companies, so the importance scores are much too high for a new company: see new_items.json, which also holds the test of the explanations.",
  "marks": {
   "9be9ef184f15d875": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "ecb8976a8850dcb3": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "24a20678a2bce15f": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "fdb15e3dac1027d0": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "97fa8f64427944ba": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "ab57d9e457c7e392": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "2df99c2301a13593": {
    "subject": "market",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "642b858f0267029c": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "b02265f18f3407d5": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "350d930f0bc4e106": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "9de4d6912e3f17e4": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "8306a3ef195fb1ff": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "4c0d74aa3cf198e4": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "12b1c32b46316cd2": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "efdb3330eb6dfffd": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "642d6104cedf0807": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "65530ffeb4bf0e3c": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "9d15f556d8edef10": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "516c0182e9694d58": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "efc01982b242c194": {
    "subject": "market",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "82812733ba18a532": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "e158a7aee45ca938": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "18a54fe226010b74": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "293e3d65e46d5100": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "dac700a3da8e4abf": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "295b5e5c69e835b3": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "e821b4b528cbf420": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "22ce991980682a36": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "c59d529b3361ee87": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "50995709e7e7234c": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "0f270ef9d41f050d": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "8f761428bca489f2": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "0affb8fc36daffd8": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "097ae432de912d16": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "3f09ebed082dafcb": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "a01ba1c82bc0d596": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "eea1beedc403b166": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "99cb19df72a1e629": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "90c493aad0c62ecc": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "0dcba37bb04ba555": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "42004dba77d177d2": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "d6bd7eb768be1c9b": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "05147f111bcac1ad": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "aa591b73f2c32ad1": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "c5937b3ca10f12d9": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "4986f20442580666": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "56556951f9a78a6d": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "71bd49bb083dcece": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "918dbf8da02a2261": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "a73ffcc6a0e9db65": {
    "subject": "market",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "584215bf0f328070": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "fdafbc42224d1830": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "b57be9f64290b3ab": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "3ae1d69ccbd995f9": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "a2e6ac18106c7ecd": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "6a483d4320e442ae": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "0fcc7617643a1940": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "d7af216a9d107821": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "7420d8835c6e9463": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "da06715f577a84fa": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "ed65d35e6737d4f2": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "2b9929cf5bdf7e89": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "4581dbd2201a784e": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "a42d466129863192": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "aae915cbe627d201": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "fee00cfb926ce9c2": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "77ff8d9c8545c0b5": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "687856db0d849eae": {
    "subject": "market",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "80aad1250bd8b6c0": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "71ff730a9e56609b": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "7ee55cb6ab95874b": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "c7e47d57e0266bc6": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "2edf5feda0be9438": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "82baa2f11e92a498": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "ac7606cd63a9c8a2": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "a7efda05ccd292f8": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "9319de9adc754f09": {
    "subject": "market",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "00c44542c4ccbab4": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "97f4e3818be778a7": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "1dc622cee63fb6fa": {
    "subject": "market",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "70180f0e795e7dae": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "53e17b4356500e6d": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "509fff32b66acd86": {
    "subject": "market",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "177ace83cb9b8f7c": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "f31d16e2554fd95d": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "f94c4b4a97311d56": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "a256e9cdbb38c42e": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "0b0ededa10d8784f": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "b043519cc4cdb405": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "016d76b5578499a4": {
    "subject": "market",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "9b3a9a53a828a7df": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 0
+   "important": 1
   },
   "16f78b8d21feb335": {
    "subject": "market",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "4efe3ed3b106fa4e": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "58b492d839b6aa21": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "7bffc0d9b8cda561": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "a4a07d1f33090990": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   },
   "6a5fc41c2f20a640": {
    "subject": "competitor",
-   "important": 0,
-   "supported": 1
+   "important": 0
   },
   "cf0d48cabc68b92d": {
    "subject": "market",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "fb5c5c505d173893": {
    "subject": "competitor",
-   "important": 1,
-   "supported": 1
+   "important": 1
   },
   "6eb0ea80d6402a6d": {
    "subject": "market",
-   "important": 0,
-   "supported": 0
+   "important": 0
   }
  }
 }

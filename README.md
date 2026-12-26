@@ -20,6 +20,9 @@ machine-learning models. A language model is optional and only improves the word
 * **Ask a question:** answers with links to the sources, or "I don't know".
 * **Accuracy test:** 100 frozen records to mark by hand at `/accuracy`, scored for the first version and the current one. An AI assistant did a
   first pass (`evals/ai_marks.json`), shown as such until a person has marked 20.
+* **Explanations that match the news** (`ml/events.py`, `ml/insight.py`): the headline decides what happened, who did it and whether it is close to
+  the company at all. If the app cannot tell, it says so. Blind test on 5 new companies (82 items, marked by an AI): 78 % right, 73 % before.
+  **Weak point:** choosing which news is *important* still works poorly for a new company (15 % of the items it calls important really were).
 * **Accounts and Postgres:** guests can start right away; an account keeps their companies. Set `DATABASE_URL` to keep data online.
 * **New design:** plain language, light and dark, phone friendly.
 

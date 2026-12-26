@@ -35,6 +35,7 @@ async def lifespan(app: FastAPI):
     if config.ENABLE_SCHEDULER:
         scheduler.start()
     analysis.upgrade_old_records()
+    analysis.upgrade_notes()
     company_kb.size()  # load the built-in models now, not during the first visit
     yield
     scheduler.shutdown()
@@ -311,7 +312,7 @@ def accuracy_page(request: Request):
     rows = evaluate.sample()
     left = [r for r in rows if r["id"] not in marked]
     return render(request, "accuracy.html", item=left[0] if left and not config.ONLINE else None, r=evaluate.results(), left=len(left),
-                  ai=evaluate.ai_results(), model=_model_card())
+                  ai=evaluate.ai_results(), fresh=evaluate.new_items(), model=_model_card())
 
 
 def _model_card() -> dict:

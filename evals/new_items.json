@@ -1,0 +1,1671 @@
+{
+ "marked_by": "an AI assistant, not a person",
+ "date": "2026-12-26",
+ "companies": [
+  "Freshworks",
+  "Mamaearth",
+  "Strava",
+  "Too Good To Go",
+  "Vahdam Teas"
+ ],
+ "how": "Companies and news that nobody had looked at while the rules were written. Headlines from earlier rounds were left out. Each item was marked first (who it is about, is it important), without seeing any explanation. Then the old and the new explanation were judged in random order without labels. 'We could not tell' counts as wrong when the item reports something clear.",
+ "earlier_rounds": [
+  {
+   "items": 100,
+   "right_before": 51,
+   "right_after": 78
+  },
+  {
+   "items": 99,
+   "right_before": 49,
+   "right_after": 60
+  },
+  {
+   "items": 80,
+   "right_before": 54,
+   "right_after": 56
+  }
+ ],
+ "items": [
+  {
+   "company": "Strava",
+   "title": "★2 app review (adidas Running)",
+   "url": "",
+   "date": "2026-12-14",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers are unhappy with adidas Running. Strava can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "People are unhappy with adidas Running when it comes to app problems. Strava can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Myntra)",
+   "url": "",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers are unhappy with Myntra. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "People are unhappy with Myntra when it comes to refunds. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (adidas Running)",
+   "url": "",
+   "date": "2026-08-17",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Freshworks appoints Tom George as Director - Product Marketing",
+   "url": "https://www.exchange4media.com/people-movement-news/freshworks-appoints-tom-george-as-director-product-marketing-161529.html",
+   "date": "2026-12-21",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Vada-pavs, samosas and junk food to be out of bounds for children while at school in Maharashtra",
+   "url": "https://www.deccanherald.com/india/maharashtra/vada-pavs-samosas-and-junk-food-to-be-out-of-bounds-for-children-while-at-school-in-maharashtra-4092976",
+   "date": "2026-07-30",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "General news from your market.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "People are unhappy about something here. If Vahdam Teas does this better, it is worth saying so. The link to Vahdam Teas looks weak.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "China’s Phantom Blade Zero Wins Best Action Game as Chinese Developers Expand Global Gaming Influence",
+   "url": "https://cn.ibtimes.com/phantom-blade-zero-wins-best-action-game-award-1812958",
+   "date": "2026-12-12",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Players in your market are growing into new areas.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Someone is growing into new places, products or customer groups. It shows where others see demand.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Social media platforms must act on voice of citizens, make their algorithms transparent: Ashwini Vaishnaw",
+   "url": "https://indianexpress.com/article/business/social-media-platforms-voice-of-citizens-algorithms-transparent-ashwini-vaishnaw-interview-11021247/",
+   "date": "2026-12-25",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates. It is close to what you do: social media platforms.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is an opinion or analysis, not something that has just happened. It can give ideas for Too Good To Go. It is close to what you do: social media platforms.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Meesho)",
+   "url": "",
+   "date": "2026-12-23",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers are unhappy with Meesho. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "People are unhappy with Meesho when it comes to quality. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Mamaearth)",
+   "url": "",
+   "date": "2026-06-08",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is feedback about Mamaearth. If more customers feel the same, it can cost you trust and renewals.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is criticism of Mamaearth. If more customers feel the same, it can cost you trust and sales.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Myntra)",
+   "url": "",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Mamaearth)",
+   "url": "",
+   "date": "2026-06-17",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "Customers value this about Mamaearth. It is worth repeating in your marketing.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "Customers value this about Mamaearth. It is worth repeating in your marketing.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "India seeks policy boost to improve textiles industry competitiveness",
+   "url": "https://www.fibre2fashion.com/news/textile-news/india-seeks-policy-boost-to-improve-textiles-industry-competitiveness-312493-newsdetails.htm",
+   "date": "2026-08-09",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Mamaearth sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Mamaearth or its customers, they can change what you sell and how you work.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Dutch court bans sales of Meta glasses in the Netherlands over privacy concerns",
+   "url": "https://www.livemint.com/technology/dutch-court-bans-sales-of-meta-glasses-in-the-netherlands-over-privacy-concerns-11798117939265.html",
+   "date": "2026-12-24",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is about a technical, safety or privacy problem elsewhere. Customers may ask whether Too Good To Go is safe from it. The link to Too Good To Go looks weak.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "★1 app review (Zoho Corporation)",
+   "url": "",
+   "date": "2026-10-03",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers are unhappy with Zoho Corporation. Freshworks can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "People are unhappy with Zoho Corporation. Freshworks can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Fake hair, bald caps and seeds: Why mystery packages are showing up on doorsteps this holiday season",
+   "url": "https://www.msn.com/en-us/news/other/fake-hair-bald-caps-and-seeds-why-mystery-packages-are-showing-up-on-doorsteps-this-holiday-season/ar-AA2kaepB",
+   "date": "2026-12-22",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This looks like general news. We found no clear link to what Too Good To Go does.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Zoho Founder Sridhar Vembu Owns Only 5% Of Zoho, No Wrongdoing In Share Transfers: Attorney",
+   "url": "https://www.news18.com/business/zoho-founder-sridhar-vembu-owns-only-5-of-zoho-no-wrongdoing-in-share-transfers-attorney-ws-l-9830059.html",
+   "date": "2026-01-14",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Staff changes at Zoho Corporation can hint at a new direction or at trouble.",
+    "right": 0
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "This is a study or report that names Zoho Corporation. It shows how the market is doing or what customers want.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Govt plans 50-metre junk food curbs around schools amid rise in obesity",
+   "url": "https://www.business-standard.com/industry/news/india-plans-50-metre-junk-food-curbs-around-schools-amid-rise-in-obesity-126092400307_1.html",
+   "date": "2026-09-24",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Vahdam Teas sells, reports or operates. It is close to what you do: packaged food companies.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Vahdam Teas or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Your Friendly Neighborhood Spider-Man Season 2 trailer out: Peter Parker faces an evil alien symbiote",
+   "url": "https://www.moneycontrol.com/entertainment/your-friendly-neighborhood-spider-man-season-2-trailer-out-peter-parker-faces-an-evil-alien-symbiote-article-14105203.html",
+   "date": "2026-12-15",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Friendly is launching something new, which can win customers who also consider Too Good To Go.",
+    "right": 0
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Friendly is bringing out something new, which can win customers who also consider Too Good To Go.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (adidas Running)",
+   "url": "",
+   "date": "2026-09-06",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "European Commission accepts AliExpress action plan to comply with EU digital act",
+   "url": "https://www.msn.com/en-us/money/technology/european-commission-accepts-aliexpress-action-plan-to-comply-with-eu-digital-act/ar-AA2jGHH9",
+   "date": "2026-12-16",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Prices in your market are moving, which changes what customers expect to pay.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is about plans, not something that has happened yet. The link to Too Good To Go looks weak.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★4 app review (adidas Running)",
+   "url": "",
+   "date": "2026-09-02",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Keralam seeks FSSAI clarity on high fat, sugar, salt food",
+   "url": "https://www.thehindu.com/news/national/kerala/keralam-seeks-fssai-clarity-on-high-fat-sugar-salt-food/article71604523.ece",
+   "date": "2026-10-20",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Vahdam Teas sells, reports or operates.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Rules or official decisions are changing. If they apply to Vahdam Teas or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Vahdam India denies ITC acquisition reports; targets Rs 500 crore revenue in FY27",
+   "url": "https://www.exchange4media.com/marketing-news/vahdam-india-denies-itc-acquisition-reports-targets-rs-500-crore-revenue-in-fy27-161636.html",
+   "date": "2026-12-24",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Vahdam Teas, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is about a takeover, merger or stake deal around Vahdam Teas. Customers and staff may ask what it changes.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Gaja Capital Business Book Prize announces winner of eighth edition",
+   "url": "https://www.livemint.com/focus/gaja-capital-business-book-prize-announces-winner-of-eighth-edition-11796877787377.html",
+   "date": "2026-12-09",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "iD Fresh Food names Jafar TK and Shamshudeen TK as board members",
+   "url": "https://www.exchange4media.com/people-movement-news/id-fresh-food-names-jafar-tk-and-shamshudeen-tk-as-board-members-152525.html",
+   "date": "2026-03-03",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "ID Fresh Food is growing into new places or customer groups that Vahdam Teas may also want.",
+    "right": 0
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "This story is about ID Fresh Food, which customers compare with Vahdam Teas. We could not tell from it what is changing.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Indian food, global appetite: iD Fresh Food plans expansion across 100 overseas cities",
+   "url": "https://www.firstpost.com/business/id-fresh-food-revenue-target-global-expansion-14068070.html",
+   "date": "2026-12-21",
+   "about": "competitor",
+   "important": 1,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "ID Fresh Food is growing into new places or customer groups that Vahdam Teas may also want.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "ID Fresh Food is growing into new places, products or customer groups that Vahdam Teas may also want.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "In 2026, China's gaming industry is growing in a different way.",
+   "url": "https://eu.36kr.com/en/p/4117491237638149",
+   "date": "2026-12-17",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "New numbers show how demand in your market is changing.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "New numbers show growth here. It is a sign of where demand is going.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "NEWME turns everyday dressing into a mood with first AI-led campaign ‘#NEWMEeveryday’",
+   "url": "https://www.impactonnet.com/more-from-impact/newme-turns-everyday-dressing-into-a-mood-with-first-ai-led-campaign-newmeeveryday-16965.html",
+   "date": "2026-10-08",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is using technology that could change what customers expect.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "This is about technology around NEWME that could change what customers expect.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (adidas Running)",
+   "url": "",
+   "date": "2026-12-24",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Freshworks Chennai Marathon Unveils Official Race T-Shirt and Medals for its 15th Edition",
+   "url": "https://www.business-standard.com/content/press-releases-ani/freshworks-chennai-marathon-unveils-official-race-t-shirt-and-medals-for-its-15th-edition-126120500566_1.html",
+   "date": "2026-12-05",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is coverage of something new from Freshworks. It is a good moment to tell more customers about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Ziploc® Brand and Too Good To Go Launch \"Surprise Seconds\" to Give Good Food a Second Act",
+   "url": "https://www.prnewswire.com/news-releases/ziploc-brand-and-too-good-to-go-launch-surprise-seconds-to-give-good-food-a-second-act-302868260.html",
+   "date": "2026-09-03",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This rule or legal matter names Too Good To Go directly.",
+    "right": 0
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is coverage of something new from Too Good To Go. It is a good moment to tell more customers about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "Strava Tightens API Access as AI Scraping Concerns Grow Ahead of IPO",
+   "url": "https://www.techrepublic.com/article/news-strava-api-scraping-crackdown/",
+   "date": "2026-06-02",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is about Strava selling shares to the public (an IPO). Investors, staff and customers may ask about it.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Online safety: Cybersecurity expert Ritesh Bhatia flags platform failures, calls for end to safe harbour protection",
+   "url": "https://www.cnbctv18.com/technology/online-safety-ritesh-bhatia-platform-failures-safe-harbour-protection-20060531.htm",
+   "date": "2026-12-24",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Hiring and job cuts show how healthy your market is. It is close to what you do: social media platforms.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is background news. We could not tell from it what would change for Too Good To Go. It is close to what you do: social media platforms.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Mamaearth)",
+   "url": "",
+   "date": "2025-12-27",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is feedback about Mamaearth. If more customers feel the same, it can cost you trust and renewals.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is criticism of Mamaearth. If more customers feel the same, it can cost you trust and sales.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "Strava makes confidential IPO filing as subscriptions and revenue grow",
+   "url": "https://siliconangle.com/2026/01/08/strava-makes-confidential-ipo-filing-amid-subscription-revenue-growth/",
+   "date": "2026-01-08",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is about Strava selling shares to the public (an IPO). Investors, staff and customers may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Trump account scam alert: Fake \"claim your child’s Trump Account\" texts - how the government actually contacts parents: official emails, texts and calls to know about",
+   "url": "https://economictimes.indiatimes.com/world/us/trump-account-scam-alert-fake-claim-your-childs-trump-account-texts-how-the-government-actually-contacts-parents-official-emails-texts-and-calls-to-know-about/articleshow/136994540.cms",
+   "date": "2026-12-23",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "People are unhappy about something here. If Too Good To Go does this better, it is worth saying so.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (Pacer Pedometer)",
+   "url": "",
+   "date": "2026-12-18",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Pacer Pedometer. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Pacer Pedometer. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Freshworks crosses $1 billion in ARR; Q3 revenue up 14% to $245.4 million",
+   "url": "https://www.moneycontrol.com/technology/freshworks-crosses-1-billion-in-arr-q3-revenue-up-14-to-245-4-million-article-14068143.html",
+   "date": "2026-11-03",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is about the business numbers of Freshworks, and they are going up. It can build trust with customers and investors.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Tea Forte Partners With Reese Witherspoon's Draper James For Hydrangea Collection",
+   "url": "https://www.mediapost.com/publications/article/414121/",
+   "date": "2026-04-06",
+   "about": "competitor",
+   "important": 1,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Tea Forté is reaching new customers through a partner.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Tea Forté is mentioned in this story, but it is not the main subject.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "China's gaming market hits record 371.42bn yuan in 2026 as overseas revenue climbs to $23.72bn",
+   "url": "https://www.invenglobal.com/articles/30227/chinas-gaming-market-hits-record-37142bn-yuan-in-2026-as-overseas-revenue-climbs-to-2372bn",
+   "date": "2026-12-18",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "New numbers show how demand in your market is changing.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Sales or profits are growing at a company here. It shows where customers are spending more.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "包装好看的茶饮哪个品牌好？3个维度实测5大高颜值品牌+FAQ",
+   "url": "https://cj.sina.com.cn/articles/view/7879777082/1d5abdb3a06801iyn2",
+   "date": "2026-12-19",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "News about Tea Forté, which customers compare with Vahdam Teas.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Tea Forté is mentioned in this story, but it is not the main subject.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "Indian outbound travel spending nearly doubles to INR 3.10 lakh crore in 2025",
+   "url": "https://travel.economictimes.indiatimes.com/news/travel-agents/outbound/indian-outbound-travel-spending-nearly-doubles-to-inr-3-10-lakh-crore-in-2025/136844452",
+   "date": "2026-12-18",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "New numbers show how demand in your market is changing.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "New numbers show growth here. It is a sign of where demand is going.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (adidas Running)",
+   "url": "",
+   "date": "2026-06-14",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "New digital safety rules for children: What NCPCR wants social media and gaming platforms to do",
+   "url": "https://newsmeter.in/whats-new/new-digital-safety-rules-for-children-what-ncpcr-wants-social-media-and-gaming-platforms-to-do-781754",
+   "date": "2026-12-20",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates. It is close to what you do: social media platforms.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Too Good To Go or its customers, they can change what you sell and how you work. It is close to what you do: social media platforms.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "French Navy officer’s 36-minute workout data on Strava accidentally exposes aircraft carrier’s exact location",
+   "url": "https://www.hindustantimes.com/trending/french-navy-officer-s-36-minute-workout-data-on-strava-accidentally-exposes-aircraft-carrier-s-exact-location-101773975916936.html",
+   "date": "2026-03-19",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "‘Over half of our code is written by AI,’ says Freshworks CEO as company cuts 500 jobs",
+   "url": "https://www.financialexpress.com/life/technology-over-half-of-our-code-is-written-by-ai-says-freshworks-ceo-as-company-cuts-500-jobs-4233073/",
+   "date": "2026-05-05",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Freshworks, so customers and partners may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "NEWME expands Bengaluru footprint",
+   "url": "https://www.thehansindia.com/karnataka/newme-expands-bengaluru-footprint-1091066",
+   "date": "2026-06-27",
+   "about": "competitor",
+   "important": 1,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is launching something new, which can win customers who also consider Mamaearth.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is growing into new places, products or customer groups that Mamaearth may also want.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Meesho)",
+   "url": "",
+   "date": "2026-12-22",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Meesho. It shows what people expect from Mamaearth too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Meesho. It shows what people expect from Mamaearth too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "No junk food near schools: Maharashtra FDA bans sale within 50-metre radius",
+   "url": "https://www.moneycontrol.com/city/no-junk-food-near-schools-maharashtra-fda-bans-sale-within-50-metre-radius-article-13987520.html",
+   "date": "2026-07-29",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Vahdam Teas sells, reports or operates. It is close to what you do: packaged food companies.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Vahdam Teas or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "M&S to launch Too Good To Go bags for under £4",
+   "url": "https://www.msn.com/en-gb/lifestyle/other/m-s-to-launch-too-good-to-go-bags-for-under-4/ar-AA2cc080",
+   "date": "2026-09-14",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Too Good To Go, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is a guide, a list or a product page that names Too Good To Go. Buyers may read it before they choose.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Mamaearth)",
+   "url": "",
+   "date": "2026-09-01",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is feedback about Mamaearth. If more customers feel the same, it can cost you trust and renewals.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is criticism of Mamaearth when it comes to refunds. If more customers feel the same, it can cost you trust and sales.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "Strava Year in Sport 2026 Names Amazfit, COROS Top Growth; China Intelligence Law Reach Disputed",
+   "url": "https://www.msn.com/en-us/news/other/strava-year-in-sport-2026-names-amazfit-coros-top-growth-china-intelligence-law-reach-disputed/ar-AA2iEJyi",
+   "date": "2026-12-01",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Online Safety Law: Will New Rules Reshape India's Digital Space?",
+   "url": "https://www.outlookindia.com/national/online-safety-law-will-new-rules-reshape-indias-digital-space",
+   "date": "2026-12-25",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Too Good To Go or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Mamaearth)",
+   "url": "",
+   "date": "2026-03-26",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is feedback about Mamaearth. If more customers feel the same, it can cost you trust and renewals.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is criticism of Mamaearth. If more customers feel the same, it can cost you trust and sales.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Zoho Schools won't take new students for software training amid tough SaaS market, retains stipends",
+   "url": "https://www.moneycontrol.com/technology/zoho-schools-wont-take-new-students-for-software-training-amid-tough-saas-market-retains-stipends-article-14093461.html",
+   "date": "2026-12-02",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "News about Zoho Corporation, which customers compare with Freshworks.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "This story is about Zoho Corporation, which customers compare with Freshworks. We could not tell from it what is changing.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "How fake online shops and investment groups are emptying Kenyans’ bank accounts",
+   "url": "https://peopledaily.digital/news/how-fake-online-shops-and-investment-groups-are-emptying-kenyans-bank-accounts",
+   "date": "2026-12-05",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Prices in your market are moving, which changes what customers expect to pay.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is an opinion or analysis, not something that has just happened. It can give ideas for Too Good To Go.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "Zoryve Side Effects and Interactions: What to Expect and How to Manage Them",
+   "url": "https://www.webmd.com/skin-problems-and-treatments/zoryve-side-effects-and-interactions",
+   "date": "2026-11-09",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "General news from your market.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is an opinion or analysis, not something that has just happened. It can give ideas for Mamaearth.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "★1 app review (Zoho Corporation)",
+   "url": "",
+   "date": "2026-07-24",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers are unhappy with Zoho Corporation. Freshworks can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "People are unhappy with Zoho Corporation. Freshworks can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "NewMe opens its 25th store in Vadodara",
+   "url": "https://www.retail4growth.com/news/newme-opens-its-25th-store-in-vadodara-8025",
+   "date": "2026-05-28",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is growing into new places or customer groups that Mamaearth may also want.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is growing into new places, products or customer groups that Mamaearth may also want.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "China's Gambling Regulation Sends South Korean Casino Stocks Tumbling: Industry Calls Fears Excessive",
+   "url": "https://en.fnnews.com/news/202612021425429547",
+   "date": "2026-12-02",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Strava sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Strava or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "NEWME Partners JioHotstar to Enable In-Stream Shopping on MTV Splitsvilla 16",
+   "url": "https://www.impactonnet.com/more-from-impact/newme-partners-jiohotstar-to-enable-in-stream-shopping-on-mtv-splitsvilla-16-13210.html",
+   "date": "2026-01-20",
+   "about": "competitor",
+   "important": 1,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is reaching new customers through a partner.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "NEWME is working with a partner, which can bring it new customers or skills.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Myntra)",
+   "url": "",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "The Best Cyber Monday Deals on Running Sneakers to Kick Off Your 2027 Fitness Goals",
+   "url": "https://www.eonline.com/news/1438461/the-best-deals-on-running-sneakers-from-nike-adidas-lululemon-more",
+   "date": "2026-11-28",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Prices in your market are moving, which changes what customers expect to pay.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Prices are going down, or discounts are in the news. It can lower what Strava pays, or make customers expect more for their money. The link to Strava looks weak.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Mamaearth)",
+   "url": "",
+   "date": "2026-02-28",
+   "about": "own",
+   "important": 0,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "Customers value this about Mamaearth. It is worth repeating in your marketing.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "Customers value this about Mamaearth. It is worth repeating in your marketing.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Govt proposes criminal action against users involved in online abuse",
+   "url": "https://www.business-standard.com/technology/tech-news/govt-proposes-criminal-action-against-users-involved-in-online-abuse-126122401050_1.html",
+   "date": "2026-12-24",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Customers in your market are describing a problem that Too Good To Go could solve.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Rules or official decisions are changing. If they apply to Too Good To Go or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "★5 app review (Zoho Corporation)",
+   "url": "",
+   "date": "2026-08-19",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Zoho Corporation. It shows what people expect from Freshworks too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Zoho Corporation. It shows what people expect from Freshworks too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Too Good To Go Expands Its Marketplace Beyond Food",
+   "url": "https://www.morningstar.com/news/business-wire/20260928130807/too-good-to-go-expands-its-marketplace-beyond-food",
+   "date": "2026-10-14",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is public coverage of Too Good To Go, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 0,
+    "explanation": "This is coverage of Too Good To Go growing into new places, products or customer groups.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "New guidelines for online safety—covering everyone from children to women—may be introduced for social media.",
+   "url": "https://www.msn.com/en-in/technology/cybersecurity/new-guidelines-for-online-safety-covering-everyone-from-children-to-women-may-be-introduced-for-social-media/ar-AA2kmv9n",
+   "date": "2026-12-26",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A new product in your market can change what customers expect from Too Good To Go. It is close to what you do: social media platforms.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Too Good To Go or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "Zoho's Sridhar Vembu spots a strange AI paradox: Programmers work faster, but teams are getting slower. Why?",
+   "url": "https://economictimes.indiatimes.com/lifestyle/human-interest/zohos-sridhar-vembu-spots-a-strange-ai-paradox-programmers-work-faster-but-teams-are-getting-slower-why/articleshow/137054322.cms",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Zoho Corporation is using technology that could change what customers expect.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "This is about technology around Zoho Corporation that could change what customers expect.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "snapforce-crm.md",
+   "url": "https://github.com/ever-works/awesome-crm-data/blob/master/data/snapforce-crm/snapforce-crm.md",
+   "date": "2026-11-20",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Snapforce CRM is using technology that could change what customers expect.",
+    "right": 0
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Snapforce CRM is bringing out something new, which can win customers who also consider Freshworks.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★1 app review (Myntra)",
+   "url": "",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers are unhappy with Myntra. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "People are unhappy with Myntra when it comes to customer support. Mamaearth can win them by being better at exactly this.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "★5 app review (adidas Running)",
+   "url": "",
+   "date": "2026-10-20",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like this about adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 1,
+    "explanation": "Customers like adidas Running. It shows what people expect from Strava too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Top 10 Best Healthy Snack Brands in India in 2027",
+   "url": "https://www.inventiva.co.in/trends/top-10-best-healthy-snack-brands-in-india-in-2027/",
+   "date": "2026-12-14",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "General news from your market. It is close to what you do: D2C food brands.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is a guide, a list or a product page, not news. Buyers may read it before they choose. It is close to what you do: D2C food brands.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "ITC in advanced talks to acquire Vahdam for ₹1,200 crore: Here’s all you need to know about the premium tea brand",
+   "url": "https://www.msn.com/en-in/money/general/itc-in-advanced-talks-to-acquire-vahdam-for-1-200-crore-here-s-all-you-need-to-know-about-the-premium-tea-brand/ar-AA2iUZ0V",
+   "date": "2026-12-05",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Vahdam Teas, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is about a takeover, merger or stake deal around Vahdam Teas. Customers and staff may ask what it changes.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Freshworks",
+   "title": "US court rejects Sridhar Vembu’s appeal, upholds $1.7 billion bond in Zoho co-founder’s divorce case",
+   "url": "https://www.businesstoday.in/india/story/us-court-rejects-sridhar-vembus-appeal-upholds-1-7-billion-bond-in-zoho-co-founders-divorce-case-574654-2026-12-21",
+   "date": "2026-12-20",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "A rule or legal matter affects Zoho Corporation. The same rule may apply to Freshworks.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Zoho Corporation is in a legal case or under official action. The same kind of check could reach Freshworks.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Too Good To Go",
+   "title": "Government outlines measures to strengthen online safety and data protection for children",
+   "url": "https://tele.net.in/national-news/government-outlines-measures-to-strengthen-online-safety-and-data-protection-for-children-12942841",
+   "date": "2026-12-23",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Too Good To Go sells, reports or operates.",
+    "right": 0
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is about plans, not something that has happened yet. The link to Too Good To Go looks weak.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "The mobile games industry trends that shaped 2026",
+   "url": "https://www.pocketgamer.biz/the-mobile-games-industry-trends-that-shaped-2026/",
+   "date": "2026-12-18",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "General news from your market. It is close to what you do: mobile games.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "This is a study or report. It shows how the market is doing or what customers want. It is close to what you do: mobile games.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Mamaearth",
+   "title": "★5 app review (Myntra)",
+   "url": "",
+   "date": "2026-12-25",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like this about Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   },
+   "now": {
+    "about": "competitor",
+    "important": 0,
+    "explanation": "Customers like Myntra. It shows what people expect from Mamaearth too.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Cadbury, PepsiCo, Coca-Cola challenge India’s 50-metre HFSS rule",
+   "url": "https://www.storyboard18.com/brand-marketing/food-giants-push-back-against-india-school-zone-junk-food-rules-ws-l-116917.htm",
+   "date": "2026-12-16",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 1,
+    "explanation": "A rule in your market is changing. It can affect how Vahdam Teas sells, reports or operates. It is close to what you do: packaged food companies.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 1,
+    "explanation": "Rules or official decisions are changing. If they apply to Vahdam Teas or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Vahdam Teas",
+   "title": "Maharashtra FDA cracks down on junk food near schools: Key rules explained",
+   "url": "https://www.mid-day.com/mumbai/mumbai-news/article/maharashtra-cracks-down-on-junk-food-in-schools-key-rules-inspections-penalties-and-possible-de-affiliation-explained-23642250",
+   "date": "2026-07-29",
+   "about": "market",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "A rule in your market is changing. It can affect how Vahdam Teas sells, reports or operates.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Rules or official decisions are changing. If they apply to Vahdam Teas or its customers, they can change what you sell and how you work.",
+    "right": 1
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "Adidas’s ‘Very Comfortable’ Running Shoes Are Just $32 Right Now",
+   "url": "https://www.mensjournal.com/shopping/adidas-questar-4-running-shoes-sale",
+   "date": "2026-09-21",
+   "about": "competitor",
+   "important": 0,
+   "before": {
+    "about": "market",
+    "important": 0,
+    "explanation": "Prices in your market are moving, which changes what customers expect to pay.",
+    "right": 1
+   },
+   "now": {
+    "about": "market",
+    "important": 0,
+    "explanation": "This is background news. We could not tell from it what would change for Strava. The link to Strava looks weak.",
+    "right": 0
+   }
+  },
+  {
+   "company": "Strava",
+   "title": "Strava revamps route discovery with smarter search, offline improvements, more",
+   "url": "https://9to5mac.com/2026/10/22/strava-revamps-route-discovery-with-smarter-search-offline-improvements-more/",
+   "date": "2026-10-22",
+   "about": "own",
+   "important": 1,
+   "before": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is public coverage of Strava, so customers and partners may ask about it.",
+    "right": 1
+   },
+   "now": {
+    "about": "own",
+    "important": 1,
+    "explanation": "This is coverage of something new from Strava. It is a good moment to tell more customers about it.",
+    "right": 1
+   }
+  }
+ ]
+}

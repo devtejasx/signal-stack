@@ -97,7 +97,7 @@ Per record (`analysis.py`), with **separate** measures:
 | Measure | How |
 |---|---|
 | Strategic relevance | TF-IDF cosine vs the company interest document (profile + interview answers, weighted ×2) + boosts for mentioning the company, a tracked competitor, a served geography, problem-space terms |
-| Business impact | topic weight (regulation 0.9, pricing 0.85, M&A 0.85, launch 0.8, funding 0.75 …) × (0.45 + 0.55·relevance) |
+| Business impact | event weight (new rule 0.9, price change 0.85, takeover 0.85, launch 0.8, funding 0.75, share price 0.4 …; see `ml/events.py`) × (0.45 + 0.55·relevance) |
 | Urgency | recency + urgency language ("effective from", "deadline", "ban") + regulation + strongly negative sentiment |
 | Source reliability | publisher/source prior (government 0.95; recognised outlets ≥ 0.85; unknown publishers capped at 0.6) |
 | Evidence strength | verification class (primary source 0.9, corroborated 0.8, internal 0.7, reported 0.6, user-generated 0.45) + corroboration |

@@ -336,7 +336,12 @@ def _rule_synthesis(company_id: int, sig: list[dict], by_cat: dict, comps: dict,
         return _interp(i).get("consider") or "Review with the team."
 
     from .analysis import OWNERS
+    from .ml.insight import NOTHING
     top = sorted(sig, key=lambda i: -i["score"])
+    todo: dict[str, list[dict]] = {}  # the same advice for several stories is one thing to do
+    for i in top:
+        if consider(i) != NOTHING:
+            todo.setdefault(consider(i), []).append(i)
     ex = [{"headline": truncate(i["title"], 110), "detail": f"{why(i)}", "signal_ids": [sid(i)],
            "polarity": i["polarity"], "urgency": "high" if i["urgency"] > 0.7 else "medium" if i["urgency"] > 0.45 else "low"}
           for i in top[:5]]
@@ -351,8 +356,9 @@ def _rule_synthesis(company_id: int, sig: list[dict], by_cat: dict, comps: dict,
         "risks": [{"title": truncate(i["title"], 100), "impact": why(i),
                    "urgency": "high" if i["urgency"] > 0.7 else "medium" if i["urgency"] > 0.45 else "low",
                    "signal_ids": [sid(i)]} for i in threats],
-        "actions": [{"priority": "P1" if n < 2 else "P2", "action": consider(i), "reason": f"{truncate(i['title'], 90)} — {why(i)}",
-                     "owner": OWNERS.get(i["topic"] or "other", "Founder"), "signal_ids": [sid(i)]} for n, i in enumerate(top[:6])],
+        "actions": [{"priority": "P1" if n < 2 else "P2", "action": act, "reason": f"{truncate(g[0]['title'], 90)} — {why(g[0])}",
+                     "owner": OWNERS.get(g[0]["topic"] or "other", "Founder"), "signal_ids": [sid(i) for i in g[:4]]}
+                    for n, (act, g) in enumerate(list(todo.items())[:6])],
         "watch": [{"topic": truncate(i["title"], 90), "why": f"Early signal (novelty {i['novelty']:.2f}); not yet decision-relevant.",
                    "signal_ids": [sid(i)]} for i in sorted(sig, key=lambda i: -(i["novelty"] or 0))[5:9]],
     }
