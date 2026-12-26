@@ -5,6 +5,25 @@ runs an adaptive 10-question founder interview, builds a justified **Signal Stac
 Market and Internal** intelligence, crawls those sources on a schedule, ranks what matters and writes a
 **Monday Morning Brief** a founder can act on — with every development traceable to a source link.
 
+**Type any company and its website, and a report is ready in about 1 to 2 minutes.** It works with no AI service at all: the project ships its own
+machine-learning models. A language model is optional and only improves the wording and the ranking.
+
+## New in version 2
+
+* **One click:** website → competitors → news → report, with live progress. If a website blocks automated visits, the App Store, news and a built-in list of
+  27,673 companies are used, and the page says how sure it is. It even gives a (clearly marked) result without internet.
+* **Own ML models** (`signalstack/ml`): recognises 30 industries (60 % first choice, 80 % top 3 on 297 unseen websites), compares texts by meaning, joins
+  reports of the same story. Details and limits: [`docs/ML_MODEL.md`](docs/ML_MODEL.md).
+* **No mix-ups:** who an item is about is decided from its source. AI notes that mix up companies or invent numbers are replaced.
+* **Useful / Not useful** buttons: the ranking learns what this user cares about.
+* **What changed:** this week against last week, reported only when the difference is too big to be chance.
+* **Ask a question:** answers with links to the sources, or "I don't know".
+* **Accuracy test:** 100 frozen records to mark by hand at `/accuracy`, scored for the first version and the current one.
+* **Accounts and Postgres:** guests can start right away; an account keeps their companies. Set `DATABASE_URL` to keep data online.
+* **New design:** plain language, light and dark, phone friendly.
+
+---
+
 Built for the EDXSO AI Engineer Intern assignment. Everything is free / open source: the demo uses open-weights models on the
 **Groq free tier** (no card), with local Ollama and a rule-based path as fallbacks. No paid APIs, no paid scraping, no bypassing
 of robots.txt or bot protection.
@@ -88,6 +107,9 @@ company can exceed it and is then logged as failed on *Runs & Failures*); the we
 **Vercel Cron** (`/api/cron/*`, authenticated with `CRON_SECRET`). For an always-on instance with the in-process scheduler, use
 Docker or Render below. Add `GROQ_API_KEY` in the Vercel project settings for AI analysis on the hosted copy.
 
+With `DATABASE_URL` set (for example a free Neon database; tested on a local Postgres, not on Vercel yet) data is kept, the demo companies are copied in on the first start and
+the browser starts each step of a scan itself, so no single request gets near the time limit.
+
 ### Deploy elsewhere (free)
 
 `render.yaml` is a Render Blueprint: on render.com choose **New → Blueprint**, pick this repository, paste `GROQ_API_KEY` when
@@ -123,10 +145,14 @@ signalstack/
   internal.py       CSV / Excel / PDF / text ingestion, labelling, clustering
   audit.py          monthly source-health audit          context.py   business-context change re-assessment
   scheduler.py      APScheduler jobs                     jobs.py      job log, failures, background runs
+  ml/               built-in models (industry, meaning, same story, fact check, learning from clicks)
+  ask.py            questions and answers with sources   changes.py   this week against last week
+  auth.py           accounts, guests, limits             evaluate.py  accuracy test
   llm.py            free/local LLM providers + JSON repair + cache   schema.sql   database schema
 scripts/            run_demo.py, export_reports.py
 demo/               demo founder answers (from public info) + a SYNTHETIC CRM file for the internal pipeline
-reports/            generated sample reports              docs/        technical doc, cost statement, demo script
+reports/            generated sample reports              docs/        technical doc, ML models, cost statement, demo script
+ml_training/        how the built-in models were made      evals/       records for the accuracy test
 ```
 
 ## Honesty notes

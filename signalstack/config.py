@@ -23,6 +23,9 @@ def _path(env: str, default: str) -> Path:
 
 
 DB_PATH = _path("SIGNALSTACK_DB", "data/signalstack.db")
+# Set DATABASE_URL to a Postgres address (e.g. a free Neon database) to keep data online; empty = the SQLite file above.
+DATABASE_URL = os.getenv("DATABASE_URL", "") or os.getenv("POSTGRES_URL", "")
+SEED_DB = ROOT / "deploy" / "seed.db"  # the demo companies, copied into an empty Postgres database on first start
 UPLOAD_DIR = _path("SIGNALSTACK_UPLOADS", "data/uploads")
 OUTBOX_DIR = _path("SIGNALSTACK_OUTBOX", "data/outbox")
 
@@ -33,7 +36,14 @@ USER_AGENT = os.getenv(
 )
 DEFAULT_HOST_DELAY = float(os.getenv("SIGNALSTACK_HOST_DELAY", "2.0"))  # seconds between hits on one host
 HTTP_TIMEOUT = float(os.getenv("SIGNALSTACK_HTTP_TIMEOUT", "20"))
+ALLOW_PRIVATE_HOSTS = _bool("ALLOW_PRIVATE_HOSTS", False)  # only for tests against a server on this computer
 MAX_BYTES = int(os.getenv("SIGNALSTACK_MAX_BYTES", str(3_000_000)))
+
+# --- online use ------------------------------------------------------------------
+ONLINE = bool(os.getenv("VERCEL") or os.getenv("RENDER")) or _bool("ONLINE", False)
+SECRET_KEY = os.getenv("SECRET_KEY", "")            # signs the log-in cookie; created automatically when empty
+DEMO_READ_ONLY = _bool("DEMO_READ_ONLY", ONLINE)    # visitors cannot change the demo companies
+LIMITS = _bool("LIMITS", ONLINE)                    # daily limit of new companies per visitor
 
 # --- LLM providers (all free / free-tier / local) -------------------------------
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "auto")  # auto | groq | gemini | openrouter | ollama | pollinations | none
@@ -53,7 +63,7 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "")  # e.g. http://localhost:11434
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
 OLLAMA_NUM_CTX = int(os.getenv("OLLAMA_NUM_CTX", "10240"))
 OLLAMA_TIMEOUT = float(os.getenv("OLLAMA_TIMEOUT", "3600"))  # CPU inference can be slow
-POLLINATIONS_ENABLED = _bool("POLLINATIONS_ENABLED", True)  # keyless free endpoint
+POLLINATIONS_ENABLED = _bool("POLLINATIONS_ENABLED", False)  # keyless free endpoint; off, the built-in ML is faster and private
 POLLINATIONS_MODEL = os.getenv("POLLINATIONS_MODEL", "openai")
 # Anonymous tier: 1 reply / 45 s per IP and ~800 output tokens -> last-resort fallback only.
 POLLINATIONS_MIN_INTERVAL = float(os.getenv("POLLINATIONS_MIN_INTERVAL", "46"))

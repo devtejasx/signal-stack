@@ -139,8 +139,8 @@ def ingest_upload(company_id: int, filename: str, data: bytes, label: str = "oth
         labels[lab] += 1
         meta_s = ", ".join(f"{k}: {v}" for k, v in r["meta"].items())
         db.execute(
-            "INSERT OR IGNORE INTO items (company_id, source_id, run_id, category, url, url_hash, title, snippet, publisher, "
-            "published_at, discovered_at, content_hash, topic, analysis) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO items (company_id, source_id, run_id, category, url, url_hash, title, snippet, publisher, "
+            "published_at, discovered_at, content_hash, topic, analysis) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
             (company_id, source["id"], run_id, "internal", f"upload://{upload_id}/{r['ref'].replace(' ', '-')}",
              sha(f"upload:{upload_id}:{n}"), prefix + f"{lab.replace('_', ' ').title()}: {truncate(r['text'], 140)}",
              r["text"] + (f" ({meta_s})" if meta_s else ""), f"{filename} ({r['ref']})", r["date"], db.now(),

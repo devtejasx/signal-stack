@@ -1,21 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row"><a href="/c/{{ company.id }}/briefs">← all briefs</a><span class="grow"></span>
-<a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.md">Export Markdown</a>
-<a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.html" target="_blank">Printable HTML / PDF</a>
-<a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.email" target="_blank">Email-ready HTML</a>
-<a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.json" target="_blank">JSON</a>
-<form class="inline" method="post" action="/c/{{ company.id }}/briefs/{{ b.id }}/deliver"><button class="btn sm">Deliver</button></form></div>
-{% if b.delivery %}<div class="tiny muted" style="margin-top:6px">Delivery: {{ b.delivery }} ({{ b.delivered_at|dt }})</div>{% endif %}
-
-<div class="panel" id="actions"><h2 style="margin-top:0">Action tracking</h2>
-<table class="small"><tr><th>Priority</th><th>Action</th><th>Reason</th><th>Owner</th><th>Signals</th><th>Status</th></tr>
-{% for a in acts %}<tr><td><b>{{ a.priority }}</b></td><td>{{ a.action }}</td><td>{{ a.reason|trunc(200) }}</td><td>{{ a.owner }}</td>
-<td class="tiny">{% for s in a.signal_ids|loads %}<a href="#{{ s }}">{{ s }}</a> {% endfor %}</td>
-<td><form method="post" action="/c/{{ company.id }}/actions/{{ a.id }}" class="row"><select name="status" style="width:auto" onchange="this.form.submit()">
-{% for st in ['open','in_progress','done','dismissed'] %}<option {{ 'selected' if a.status == st }}>{{ st }}</option>{% endfor %}</select>
-<input type="text" name="note" value="{{ a.note or '' }}" placeholder="note" style="width:120px"></form></td></tr>
-{% else %}<tr><td colspan="6" class="muted">No actions.</td></tr>{% endfor %}</table></div>
-
-<div class="brief-body">{{ body|safe }}</div>
-{% endblock %}
+<p class="small noprint"><a href="/c/{{ company.id }}/briefs">← All reports</a></p>
+<div class="row between"><div><h1>Weekly report: {{ company.name }}</h1><p class="muted">{{ b.period_start|day }} to {{ b.period_end|day }}</p></div>
+<div class="row noprint"><a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.html" target="_blank">Print or save as PDF</a><a class="btn sm ghost" href="/c/{{ company.id }}/briefs/{{ b.id }}/export.md">Download text</a></div></div>
+{% macro refs(x) %}{% for s in x.signal_ids or [] %}<a class="ref" href="#{{ s }}" onclick="document.getElementById('full').open=true">{{ s }}</a> {% endfor %}{% if x.synthetic %}<span class="chip warn">test data</span>{% endif %}{% endmacro %}
+<div class="stack">
+<section class="card"><h2>In short</h2>{% if d.executive_summary %}<ul class="list">{% for x in d.executive_summary %}<li><b>{{ x.headline }}</b> {% if x.polarity == 'opportunity' %}<span class="chip good">Opportunity</span>{% elif x.polarity == 'threat' %}<span class="chip bad">Risk</span>{% endif %}<div>{{ x.detail }} {{ refs(x) }}</div></li>{% endfor %}</ul>{% else %}<p style="margin:0">Nothing important happened in this period.</p>{% endif %}</section>
+{% if d.changes %}<section class="card brief-body"><h2 style="border:0;margin:0 0 8px;padding:0">What changed since last week</h2>{{ d.changes|md|safe }}</section>{% endif %}
+{% if acts %}<section class="card" id="actions"><h2>What to do</h2><ul class="list">{% for a in acts %}<li class="row between" style="align-items:flex-start"><div class="grow"><b>{{ a.action }}</b><div class="small muted">{{ a.reason|trunc(240) }}</div><div class="tiny">For: {{ a.owner }}</div></div>
+{% if can_change %}<form method="post" action="/c/{{ company.id }}/actions/{{ a.id }}" class="noprint" style="flex:0 0 140px"><label class="sr" for="a{{ a.id }}">Status</label><select id="a{{ a.id }}" name="status" onchange="this.form.submit()">{% for v, l in [('open', 'To do'), ('in_progress', 'Doing'), ('done', 'Done'), ('dismissed', 'Skip')] %}<option value="{{ v }}" {{ 'selected' if a.status == v }}>{{ l }}</option>{% endfor %}</select></form>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
+<div class="grid g2">{% if d.opportunities %}<section class="card"><h2>Opportunities</h2><ul class="list">{% for x in d.opportunities %}<li><b>{{ x.title }}</b><div class="small">{{ x.impact }} {{ refs(x) }}</div></li>{% endfor %}</ul></section>{% endif %}
+{% if d.risks %}<section class="card"><h2>Risks</h2><ul class="list">{% for x in d.risks %}<li><b>{{ x.title }}</b><div class="small">{{ x.impact }} {{ refs(x) }}</div></li>{% endfor %}</ul></section>{% endif %}</div>
+<details class="card" id="full"><summary>Full report with all sources and scores</summary><div class="brief-body">{{ body|safe }}</div></details>
+</div>{% endblock %}

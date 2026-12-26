@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% set hide_tabs = true %}
+{% block content %}<div class="card" style="max-width:440px;margin:20px auto"><h1>{{ 'Create an account' if new else 'Log in' }}</h1>
+<p class="muted small">{{ 'Free. The companies you have already analysed move into your account.' if new else 'Welcome back.' }}</p>
+{% if problem %}<div class="note bad small" role="alert">{{ problem }}</div>{% endif %}
+<form method="post" action="/account" data-slow="One moment…"><input type="hidden" name="new" value="{{ 1 if new else 0 }}"><input type="hidden" name="next" value="{{ next }}">
+<div class="field"><label for="e">Email</label><input id="e" type="email" name="email" value="{{ email }}" required autocomplete="email"></div>
+<div class="field"><label for="p">Password {% if new %}<span class="muted">(at least 8 characters)</span>{% endif %}</label><input id="p" type="password" name="password" required {{ 'minlength=8' if new }} autocomplete="{{ 'new-password' if new else 'current-password' }}"></div>
+<button class="btn" style="width:100%">{{ 'Create account' if new else 'Log in' }}</button></form>
+<p class="small" style="margin:16px 0 0">{% if new %}Already have an account? <a href="/account?next={{ next }}">Log in</a>{% else %}New here? <a href="/account?new=1&next={{ next }}">Create an account</a>{% endif %}</p></div>{% endblock %}

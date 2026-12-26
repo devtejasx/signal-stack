@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ask a question</h1><p class="muted">Answers come only from the news and pages we collected for {{ company.name }}. If we don't have it, we say so.</p>
+<form method="post" class="askbar" data-slow="Looking through the news…"><label class="sr" for="q">Your question</label><input id="q" type="text" name="question" required maxlength="400" placeholder="What did {{ company.name }}'s competitors launch this month?" {{ 'autofocus' if not past }}><button class="btn">Ask</button></form>
+<div class="row" style="gap:7px;margin:12px 0 24px">{% for s in suggestions %}<form method="post" class="inline" data-slow="Looking through the news…"><input type="hidden" name="question" value="{{ s }}"><button class="btn sm ghost">{{ s }}</button></form>{% endfor %}</div>
+<div class="stack">{% for x in past %}<article class="card" {{ 'id=latest' if loop.first }}><p class="qa-q">{{ x.question }}</p>
+{% if x.answer.found %}<div class="answer">{{ x.answer.text|refs }}</div>
+<ul class="srcs small">{% for s in x.answer.sources %}<li id="q{{ x.id }}-{{ s.ref }}"><span class="ref">{{ s.ref }}</span> {% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.title|trunc(110) }}</a>{% else %}{{ s.title|trunc(110) }}{% endif %} <span class="tiny">{{ s.publisher }}{% if s.date %}, {{ s.date|day }}{% endif %}{% if s.kind == 'assumption' %}, our guess{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<div class="muted">{{ x.answer.text }}</div>{% endif %}</article>{% endfor %}</div>
+{% endblock %}

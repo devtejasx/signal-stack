@@ -9,3 +9,4 @@ reports
 docs
 tests
 **/__pycache__
+ml_training

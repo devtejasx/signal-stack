@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Source Manager</h1>
-<p class="muted">Approve discovered sources, remove or restore sources, add your own, see health (last check, failures, records) and duplicates.
-Access-restricted sources are listed as <span class="chip blocked">blocked</span> and are never scraped.</p>
+<h1>News sources</h1>
+<p class="muted">The places we read. Approve suggestions, remove what does not help, or add your own. Sites that do not allow automated reading are marked “blocked” and are left alone.</p>
 <div class="row">
 {% for st in ['', 'discovered', 'approved', 'blocked', 'rejected', 'removed'] %}
 <a class="btn sm {{ '' if status == st else 'ghost' }}" href="?status={{ st }}&category={{ category }}">{{ st or 'all' }} {% if st %}({{ counts.get(st, 0) }}){% endif %}</a>
@@ -12,7 +11,7 @@ Access-restricted sources are listed as <span class="chip blocked">blocked</span
 <a class="btn sm {{ '' if category == cat else 'ghost' }}" href="?status={{ status }}&category={{ cat }}">{{ cat or 'all categories' }}</a>
 {% endfor %}
 </div>
-<table style="margin-top:12px">
+<div class="scroll card" style="margin-top:14px"><table>
 <tr><th>Source</th><th>Category</th><th>Reason for monitoring</th><th>Scores</th><th>Health</th><th>Status</th><th></th></tr>
 {% for s in rows %}
 <tr>
@@ -25,16 +24,16 @@ Access-restricted sources are listed as <span class="chip blocked">blocked</span
 records {{ s.items_total }}{% if s.consecutive_failures %}<br><span class="chip failed">{{ s.consecutive_failures }} failures</span>{% endif %}
 {% if s.duplicate_name %}<br><span class="chip">duplicate of {{ s.duplicate_name|trunc(30) }}</span>{% endif %}</td>
 <td><span class="chip {{ s.status }}">{{ s.status }}</span></td>
-<td style="white-space:nowrap">
+<td style="white-space:nowrap">{% if can_change %}
 {% if s.status in ('discovered','rejected') %}<form class="inline" method="post" action="/c/{{ company.id }}/sources/{{ s.id }}/approve"><button class="btn sm green">Approve</button></form>{% endif %}
 {% if s.status == 'discovered' %}<form class="inline" method="post" action="/c/{{ company.id }}/sources/{{ s.id }}/reject"><button class="btn sm red">Reject</button></form>{% endif %}
 {% if s.status == 'approved' %}<form class="inline" method="post" action="/c/{{ company.id }}/sources/{{ s.id }}/remove"><button class="btn sm red">Remove</button></form>{% endif %}
-{% if s.status == 'removed' %}<form class="inline" method="post" action="/c/{{ company.id }}/sources/{{ s.id }}/restore"><button class="btn sm ghost">Restore</button></form>{% endif %}
+{% if s.status == 'removed' %}<form class="inline" method="post" action="/c/{{ company.id }}/sources/{{ s.id }}/restore"><button class="btn sm ghost">Restore</button></form>{% endif %}{% endif %}
 </td></tr>
 {% else %}<tr><td colspan="7" class="muted">No sources.</td></tr>{% endfor %}
-</table>
+</table></div>
 
-<div class="grid g2">
+{% if can_change %}<div class="grid g2">
 <div class="panel"><h2 style="margin-top:0">Add a source</h2>
 <form method="post" action="/c/{{ company.id }}/sources">
 <div class="grid g2"><div><label>Category</label><select name="category"><option>customers</option><option>competitors</option><option>market</option></select></div>
@@ -59,5 +58,5 @@ records {{ s.items_total }}{% if s.consecutive_failures %}<br><span class="chip 
 <div class="small" style="margin:6px 0"><b>{{ u.filename }}</b> {% if u.is_synthetic %}<span class="chip high">synthetic test data</span>{% endif %} · {{ u.records }} records · {{ u.uploaded_at|dt }}
 <div class="tiny muted">{% for k, v in (sm.labels or {}).items() %}{{ k }}: {{ v }} · {% endfor %}</div>
 {% for t in (sm.themes or [])[:4] %}<div class="tiny">– {{ t.theme }} ({{ t.count }}): {{ t.insight|trunc(140) }}</div>{% endfor %}</div>{% endfor %}{% endif %}
-</div></div>
+</div></div>{% endif %}
 {% endblock %}

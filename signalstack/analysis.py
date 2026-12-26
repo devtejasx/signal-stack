@@ -17,16 +17,23 @@ import json
 import math
 import re
 
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from . import config, db, llm
+from .ml import ground, insight, learn, subject
+from .ml.embed import embed
 from .jobs import JobContext
 from .profile import FIELD_LABEL, get_profile, interest_document, profile_summary_for_prompt
 from .textutil import STOP, age_days, domain_of, tokens, truncate
 
 _vader = SentimentIntensityAnalyzer()
+NOT_MATERIAL = 0.55
+SIGNIFICANT_RELEVANCE, SIGNIFICANT_SCORE = 0.55, 0.46
+_EVERGREEN = re.compile(r"^(how (to|do|does|can|much)|what (is|are)\b|do you know how|top \d+|\d+ best|best \d+|list of|beginner)|step[- ]by[- ]step|"
+                        r"share price live|direct[ -]plan|direct[ -]growth|\bguide\b|^comment on:", re.I)
 
 TOPICS: list[tuple[str, float, str]] = [
     # (topic, impact weight, regex)
@@ -152,9 +159,18 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
     n_items = len(texts)
     Xi, Xf = X[1:1 + n_items], X[1 + n_items:]
     rel_raw = cosine_similarity(X[0], Xi).ravel()
-    facet_sims = cosine_similarity(Xi, Xf)
+    word_sims = cosine_similarity(Xi, Xf)
+    # Meaning as well as shared words: "job cuts" should match a founder who wrote "layoffs". With dozens of facets the
+    # best of many weak matches is often around 0.4, so only meaning above that counts. The two numbers were chosen by
+    # comparing the ranking with 162 records a language model had judged important or not (AUC 0.65 with words only, 0.74 with
+    # both). Those are not human judgements; the accuracy test (evaluate.py) is what checks this properly.
+    meaning = np.clip((embed(texts) @ embed(facets).T - 0.4) / 0.6, 0, 1)
+    facet_sims = word_sims + 0.8 * meaning
     item_sims = cosine_similarity(Xi)
     targets = set(item_ids) if item_ids else None
+    comp_by_id = {c["id"]: c["name"] for c in comps}
+    rows: list[tuple[int, dict]] = []
+    taste = learn.predict(company_id, items, texts)  # what the Useful / Not useful clicks say about each record
     n = 0
     for idx, it in enumerate(items):
         if targets is not None and it["id"] not in targets:
@@ -174,6 +190,8 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
                   + (0.08 if hits_geo else 0) + (0.25 if it["category"] == "internal" else 0))
         # --- topic, sentiment
         topic = classify_topic(text)
+        if it["title"].startswith("★"):  # a review is a complaint or it is not; single words in it say little
+            topic = "complaint" if it["title"][1:2] in ("1", "2") else "other"
         sent = _vader.polarity_scores(text)["compound"]
         # --- recency / novelty
         a = age_days(it["published_at"])
@@ -205,8 +223,25 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
             polarity = "neutral"
         base = 0.30 * rel + 0.22 * impact + 0.15 * urgency + 0.11 * cred + 0.11 * recency + 0.11 * novelty
         score = base * (0.35 + 0.65 * min(1.0, rel / 0.5))  # relevance gate: off-topic items cannot rank high
-        significant = int(rel >= 0.4 and score >= 0.38 and not it["dup_of"])
+        evergreen = bool(_EVERGREEN.search(it["title"])) and src["type"] not in ("webpage", "site_updates")
+        if evergreen:
+            score *= 0.6
+        note = (db.loads(it["analysis"], {}) or {}).get("interpretation") or {}
+        minor = note.get("material") is False and it["analysed_by"] not in (None, "rule-based", "built-in ML")
+        if minor:  # a language model read it and found no effect on this company
+            score *= NOT_MATERIAL
+        liked, weight, liked_why = taste.get(it["id"], (None, 0.0, ""))
+        if liked is not None:  # up to 50 % higher or lower, depending on how many clicks there are to learn from
+            score = min(1.0, score * (1 + weight * (2 * liked - 1)))
+        significant = int(rel >= SIGNIFICANT_RELEVANCE and score >= SIGNIFICANT_SCORE and not it["dup_of"] and not evergreen)
+        about = subject.detect(it, company, comp_by_id, src)
         why = []
+        if liked_why:
+            why.append(liked_why)
+        if evergreen:
+            why.append("a guide or price page, not news")
+        if minor:
+            why.append("judged to have no real effect on this company")
         if top1 >= 0.15:
             why.append(f"matches profile facet “{truncate(best_facet, 60)}”")
         if hits_company:
@@ -222,19 +257,23 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         why.append(f"novelty {novelty:.2f}")
         if it["corroborations"]:
             why.append(f"corroborated by {it['corroborations']} other publisher(s)")
-        db.update("items", it["id"], {
+        rows.append((it["id"], {
             "topic": topic, "sentiment": round(sent, 3), "relevance": round(rel, 3), "impact": round(impact, 3),
             "urgency": round(urgency, 3), "credibility": round(cred, 3), "recency": round(recency, 3),
             "novelty": round(novelty, 3), "evidence_strength": round(evidence, 3), "score": round(score, 3),
             "polarity": polarity if not (db.loads(it["analysis"], {}) or {}).get("interpretation") else it["polarity"] or polarity,
             "verification": verification, "significant": significant if not it["analysed_by"] else it["significant"],
-            "explanation": "; ".join(why)})
+            "subject": about["kind"], "subject_name": about["name"], "personal": None if liked is None else round(liked, 3),
+            "explanation": "; ".join(why)}))
         n += 1
+    db.update_many("items", rows)
     step(f"Scored {n} records (relevance, impact, urgency, credibility, recency, novelty)")
     return n
 
 
 INTERPRET_SYSTEM = """You are the head of strategy at the company described below, triaging this week's intelligence.
+Each item has an "about" field that says who it is about. It is always correct. If it is about a COMPETITOR, then the
+complaint, praise or news belongs to that competitor and never to our own product: explain what it means for us from outside.
 For each item:
 - "what_happened": ONLY what the evidence text says (no outside facts). If the snippet is thin, say so.
 - "material": true only if it could plausibly change this company's revenue, customers, costs, positioning or compliance;
@@ -270,6 +309,11 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
     step = ctx.step if ctx else (lambda m: None)
     p = get_profile(company_id)
     prof = profile_summary_for_prompt(company_id, p, 2600)
+    company = db.one("SELECT * FROM companies WHERE id=?", (company_id,))
+    comps = {c["id"]: c["name"] for c in db.q("SELECT id, name FROM competitors WHERE company_id=? AND status='approved'",
+                                              (company_id,))}
+    srcs = {s["id"]: s for s in db.q("SELECT id, type FROM sources WHERE company_id=?", (company_id,))}
+    known = f"{prof} {' '.join(comps.values())}"
     limit = limit or config.INTERPRET_LIMIT
     # Lexical relevance is only a coarse pre-filter (headlines are short); the model judges materiality.
     where = "company_id=? AND dup_of IS NULL AND analysed_by IS NULL AND relevance >= 0.15"
@@ -281,11 +325,12 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
     if not cands:
         return 0
     step(f"Interpreting top {len(cands)} signals with {llm.active_provider_label()}")
-    done = 0
+    done = replaced = 0
     for b in range(0, len(cands), 8):
         batch = cands[b:b + 8]
+        about = {i["id"]: subject.detect(i, company, comps, srcs.get(i["source_id"])) for i in batch}
         listing = "\n\n".join(
-            f"id={i['id']} | category={i['category']} | topic={i['topic']} | publisher={i['publisher']} | date={i['published_at'] or 'unknown'}\n"
+            f"id={i['id']} | about={_about_label(about[i['id']], company['name'])} | category={i['category']} | topic={i['topic']} | publisher={i['publisher']} | date={i['published_at'] or 'unknown'}\n"
             f"title: {i['title']}\nevidence: {truncate(i['snippet'] or '(headline only)', 420)}" for i in batch)
         data, used = llm.chat_json(INTERPRET_SYSTEM, INTERPRET_PROMPT.format(profile=prof, items=listing),
                                    purpose="interpret", temperature=0.2, max_tokens=3500)
@@ -298,7 +343,16 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
                     continue
         for it in batch:
             d = by_id.get(it["id"])
+            sub = about[it["id"]]
             if d:
+                why_not = _note_problem(d, it, sub, company["name"], known)
+                if why_not:  # the model's note is not trustworthy: use the offline note instead, and say why
+                    d, replaced = None, replaced + 1
+                    analysis = _rule_interpretation(company_id, it, p, sub, company["name"])
+                    analysis["replaced_ai_note"] = why_not
+                    db.update("items", it["id"], {"analysis": analysis, "analysed_by": "built-in ML", "analysed_at": db.now()})
+                    done += 1
+                    continue
                 urg = URG.get(str(d.get("urgency", "")).lower(), it["urgency"] or 0.5)
                 material = bool(d.get("material", True))
                 analysis = {"evidence": {"title": it["title"], "snippet": it["snippet"], "url": it["url"],
@@ -310,45 +364,72 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
                 if pol not in ("opportunity", "threat", "neutral"):
                     pol = it["polarity"] or "neutral"
                 db.update("items", it["id"], {
+                    "score": round((it["score"] or 0) * (1 if material else NOT_MATERIAL), 3),
                     "analysis": analysis, "polarity": pol, "urgency": round(0.5 * (it["urgency"] or 0.5) + 0.5 * urg, 3),
                     "ai_confidence": _float_or_none(d.get("confidence")),
                     # material per the analyst AND not off-topic per the independent lexical measure
                     "significant": int(material and (it["relevance"] or 0) >= 0.2 and (it["score"] or 0) >= 0.2),
                     "analysed_by": used, "analysed_at": db.now()})
             else:
-                db.update("items", it["id"], {"analysis": _rule_interpretation(company_id, it, p), "analysed_by": "rule-based",
+                db.update("items", it["id"], {"analysis": _rule_interpretation(company_id, it, p, sub, company["name"]),
+                                              "analysed_by": "built-in ML",
                                               "analysed_at": db.now()})
             done += 1
-    step(f"Interpreted {done} signals")
+    step(f"Interpreted {done} signals" + (f"; {replaced} AI note(s) failed the check and were replaced" if replaced else ""))
     return done
 
 
-def _rule_interpretation(company_id: int, it: dict, p: dict) -> dict:
+def _about_label(sub: dict, us: str) -> str:
+    return {"competitor": f"COMPETITOR {sub['name']} (not {us})", "own": f"OUR COMPANY {us}",
+            "internal": f"OUR OWN DATA ({us})"}.get(sub["kind"], "the market in general")
+
+
+def _note_problem(d: dict, it: dict, sub: dict, us: str, known: str) -> str:
+    """Why an AI note cannot be shown ('' when it is fine). Checked offline, so it also works when no second model answers."""
+    note = f"{d.get('why_it_matters') or ''} {d.get('consider') or ''}"
+    if subject.mixed_up(note, sub, us):
+        return f"it described a complaint about {sub['name']} as if it were about {us}"
+    evidence = f"{it['title']}. {it['snippet'] or ''} {it['publisher'] or ''} {sub['name']}"
+    if d.get("what_happened"):
+        g = ground.check(str(d["what_happened"]), evidence, known, min_similarity=0.25)
+        if not g["ok"]:
+            return "; ".join(g["problems"])
+    bad = [x for x in ground.check(str(d.get("why_it_matters") or ""), evidence, known, min_similarity=0.0)["problems"]
+           if x.startswith("number")]
+    return "; ".join(bad)
+
+
+def _rule_interpretation(company_id: int, it: dict, p: dict, sub: dict | None = None, us: str = "") -> dict:
+    """The offline note, written from the event type and who the record is about (see ml/insight.py)."""
+    us = us or p.get("name") or "your company"
+    sub = sub or {"kind": it.get("subject") or "market", "name": it.get("subject_name") or "the market"}
     text = f"{it['title']} {it['snippet'] or ''}"
-    matched = [o for o in (p.get("offerings", []) + p.get("category_keywords", []) + p.get("geographies", []))
-               if o and set(tokens(o)) & set(tokens(text))][:3]
-    prio = [v.get("text") for v in (p.get("intelligence", {}).get("growth_priorities") or []) if isinstance(v, dict)][:1]
-    topic = it["topic"] or "other"
-    area = {"regulation": "compliance", "pricing": "pricing", "product_launch": "product", "funding": "strategy",
-            "partnership": "partnerships", "expansion": "strategy", "complaint": "customer_success",
-            "demand_data": "marketing", "people": "operations", "technology": "product"}.get(topic, "strategy")
-    why = (f"Touches {', '.join(matched)}" if matched else "Shares vocabulary with the company's problem space") + \
-          (f" and the founder's priority '{truncate(prio[0], 80)}'." if prio else ".")
-    consider = {
-        "regulation": "Brief the team on the change and update customer-facing guidance where it applies.",
-        "pricing": "Compare this pricing move with your current packages before your next pricing review.",
-        "product_launch": "Assess whether the launch overlaps your offering and prepare a positioning response.",
-        "funding": "Expect more aggressive marketing from this player; monitor their acquisition channels.",
-        "partnership": "Check whether a similar partnership is open to you.",
-        "complaint": "Check whether your customers report the same issue and address it in your messaging.",
-        "demand_data": "Use the data point in sales/marketing content and revisit demand forecasts.",
-    }.get(topic, "Keep monitoring; no action needed yet.")
+    matched = [o for o in (p.get("offerings", []) + p.get("category_keywords", [])) if o and len(set(tokens(o)) & set(tokens(text))) >= 2]
+    prio = [v.get("text") for v in (p.get("intelligence", {}).get("growth_priorities") or []) if isinstance(v, dict) and v.get("text")]
+    prio = [x for x in prio if len(set(tokens(x)) & set(tokens(text))) >= 2]
+    note = insight.write_note(it, sub, us, it["topic"] or "other", it["polarity"] or "neutral", it["urgency"] or 0.5,
+                              matched[0] if matched else "", prio[0] if prio else "")
+    note["material"] = bool(it["significant"])
     return {"evidence": {"title": it["title"], "snippet": it["snippet"], "url": it["url"], "publisher": it["publisher"],
                          "published_at": it["published_at"]},
-            "interpretation": {"what_happened": it["title"], "why_it_matters": why, "business_area": area,
-                               "polarity": it["polarity"], "urgency": "high" if (it["urgency"] or 0) > 0.7 else "medium" if (it["urgency"] or 0) > 0.45 else "low",
-                               "consider": consider, "material": bool(it["significant"])},
-            "interpreted_by": "rule-based"}
+            "interpretation": note, "interpreted_by": "built-in ML"}
+
+
+def upgrade_old_records() -> int:
+    """Records from the first version do not say who they are about: score them again and replace notes that mixed companies up."""
+    fixed = 0
+    for c in db.q("SELECT DISTINCT c.id, c.name FROM companies c JOIN items i ON i.company_id=c.id WHERE i.subject IS NULL AND i.score IS NOT NULL"):
+        score_items(c["id"])
+        p = get_profile(c["id"])
+        for it in db.q("SELECT * FROM items WHERE company_id=? AND analysed_by IS NOT NULL AND subject='competitor'", (c["id"],)):
+            sub = {"kind": "competitor", "name": it["subject_name"]}
+            note = (db.loads(it["analysis"], {}) or {}).get("interpretation") or {}
+            if subject.mixed_up(f"{note.get('why_it_matters') or ''} {note.get('consider') or ''}", sub, c["name"]):
+                new = _rule_interpretation(c["id"], it, p, sub, c["name"])
+                new["replaced_ai_note"] = f"it described a complaint about {sub['name']} as if it were about {c['name']}"
+                db.update("items", it["id"], {"analysis": new, "analysed_by": "built-in ML"})
+                fixed += 1
+    return fixed
 
 
 def analyse(company_id: int, ctx: JobContext | None = None, since: str | None = None) -> None:

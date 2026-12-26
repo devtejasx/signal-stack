@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% set hide_tabs = true %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:20px auto" data-scan data-url="/api/c/{{ company.id }}/scan" data-next="/c/{{ company.id }}" data-drive="{{ 1 if drive else 0 }}">
+  <h1>Analysing {{ company.name }}</h1><p class="muted">{{ company.domain }}. This usually takes 1 to 2 minutes. You can leave this page open and come back.</p>
+  <ol class="scan">{% for s in steps %}<li><span class="dot" aria-hidden="true"></span><div><b>{{ s }}</b></div></li>{% endfor %}</ol>
+  <p class="tiny msg" role="status" style="min-height:20px"></p>
+  <div class="problem note bad" hidden>The scan stopped three times. <a href="/c/{{ company.id }}/scan">Try again</a>, or <a href="/c/{{ company.id }}">open what we have so far</a>.</div>
+  <noscript><p>Please reload this page after a minute.</p></noscript>
+</div>{% endblock %}

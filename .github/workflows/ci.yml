@@ -3,6 +3,16 @@ on: [push, pull_request]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: ["", "postgresql://postgres:postgres@localhost:5432/postgres"]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -12,6 +22,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
         env:
-          SIGNALSTACK_DB: data/ci.db
-          LLM_PROVIDER: none
-          ENABLE_SCHEDULER: "0"
+          TEST_DATABASE_URL: ${{ matrix.database }}

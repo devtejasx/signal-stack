@@ -18,7 +18,8 @@ from datetime import datetime, timedelta, timezone
 
 import markdown as mdlib
 
-from . import db, llm
+from . import changes, db, llm
+from .ml import ground, subject
 from .jobs import JobContext
 from .profile import FIELD_LABEL, get_profile, profile_summary_for_prompt
 from .textutil import age_days, tokens, truncate
@@ -95,7 +96,7 @@ Exactly 5 executive_summary items (fewer only if fewer signals exist), at least 
 
 def _signal_line(it: dict, comps: dict) -> str:
     ip = _interp(it)
-    comp = f" | competitor={comps.get(it['competitor_id'])}" if it["competitor_id"] else ""
+    comp = {"competitor": f" | about COMPETITOR {it.get('subject_name')} (not us)", "own": " | about US"}.get(it.get("subject") or "", "")
     return (f"{sid(it)} | {it['category']}{comp} | topic={it['topic']} | {it['polarity']} | score={it['score']:.2f} "
             f"rel={it['relevance']:.2f} reliability={it['credibility']:.2f} evidence={it['evidence_strength']:.2f} | "
             f"{it['publisher']} {(it['published_at'] or 'undated')[:10]}\n"
@@ -139,9 +140,10 @@ def generate_brief(company_id: int, trigger: str = "manual", run_id: int | None 
     grounding: dict = {"checked": 0}
     if syn:
         step("Grounding check: verifying every brief statement against its cited evidence")
-        grounding = _grounding_check(syn, {sid(i): i for i in sig})
+        grounding = _grounding_check(syn, {sid(i): i for i in sig}, f"{profile_summary_for_prompt(company_id, p, 2600)} {' '.join(comps.values())}")
         step(f"Grounding check: {grounding.get('checked', 0)} claims checked, {grounding.get('removed', 0)} removed, "
              f"{grounding.get('partial', 0)} corrected")
+        _check_summaries(syn, {sid(i): i for i in sig}, company["name"])
         if not syn.get("executive_summary"):
             syn = None
     if not syn:
@@ -184,7 +186,7 @@ def generate_brief(company_id: int, trigger: str = "manual", run_id: int | None 
         "market": {"items": [_card(i, comps) for i in section_items["market"]]},
         "internal": {"items": [_card(i, comps) for i in section_items["internal"]], **internal_block},
         "opportunities": syn.get("opportunities", []), "risks": syn.get("risks", []), "actions": syn.get("actions", []),
-        "watch": syn.get("watch", []),
+        "watch": syn.get("watch", []), "changes": changes.markdown(changes.weekly(company_id)),
         "appendix": [_appendix_row(i, comps) for i in appendix_items],
     }
     for c in CAT_LABEL:
@@ -229,7 +231,7 @@ _CLAIM_TEXT = {
 _FIX_FIELD = {"executive_summary": "detail", "opportunities": "evidence", "risks": "impact", "actions": "reason", "watch": "why"}
 
 
-def _grounding_check(syn: dict, by_sid: dict[str, dict]) -> dict:
+def _grounding_check(syn: dict, by_sid: dict[str, dict], known: str = "") -> dict:
     """Second-pass verification: drop brief statements whose cited signals do not support them."""
     claims, index = [], {}
     for key in _CLAIM_TEXT:
@@ -249,13 +251,21 @@ def _grounding_check(syn: dict, by_sid: dict[str, dict]) -> dict:
         for c in (data or {}).get("checks", []) if isinstance(data, dict) else []:
             if isinstance(c, dict) and c.get("id") in index:
                 checks[c["id"]] = c
-    if not checks:
-        return {"checked": 0, "note": "grounding check unavailable (no model answered)"}
+    offline = {}
+    for cid, (key, x) in index.items():  # numbers and names are always checked, with or without a second model
+        ev = " ".join(f"{by_sid[s]['title']}. {by_sid[s]['snippet'] or ''} {by_sid[s].get('publisher') or ''} {by_sid[s].get('subject_name') or ''}"
+                      for s in x.get("signal_ids", []) if s in by_sid)
+        offline[cid] = ground.check(_CLAIM_TEXT[key](x), ev, known, min_similarity=0.2)
     removed, partial = [], 0
     keep: dict[str, list] = {k: [] for k in _CLAIM_TEXT}
     for cid, (key, x) in index.items():
         c = checks.get(cid) or {}
-        verdict = str(c.get("supported", "yes")).lower()
+        verdict = str(c.get("supported") or "").lower()
+        if verdict not in ("yes", "partial", "no"):  # the model skipped it: only keep it when the offline check is happy
+            verdict = "yes" if offline[cid]["ok"] else "no"
+            c = {"note": "; ".join(offline[cid]["problems"])}
+        elif verdict == "yes" and any(p.startswith("number") for p in offline[cid]["problems"]):
+            verdict, c = "no", {"note": "; ".join(offline[cid]["problems"])}
         if verdict == "no":
             removed.append({"section": key, "claim": truncate(_CLAIM_TEXT[key](x), 160), "reason": c.get("note", "")})
             continue
@@ -268,6 +278,23 @@ def _grounding_check(syn: dict, by_sid: dict[str, dict]) -> dict:
     for key in _CLAIM_TEXT:
         syn[key] = keep[key]
     return {"checked": len(index), "removed": len(removed), "partial": partial, "removed_claims": removed, "by": used}
+
+
+def _check_summaries(syn: dict, by_sid: dict[str, dict], us: str) -> None:
+    """The section summaries: drop every sentence that pins something said about a competitor on us, or cites an unknown record."""
+    for key in ("customer_summary", "competitor_summary", "market_summary", "internal_summary"):
+        keep = []
+        for sent in re.split(r"(?<=[.!?])\s+", syn.get(key) or ""):
+            refs = [f"S{n}" for n in re.findall(r"\bS(\d+)\b", sent)]
+            about = [by_sid[r] for r in refs if r in by_sid]
+            wrong = any(subject.mixed_up(sent, {"kind": i.get("subject"), "name": i.get("subject_name")}, us) for i in about)
+            # "users praise <us> ... but criticise" built only on reviews of somebody else
+            blames_us = re.search(r"\b(critici[sz]e|complain|dislike|unhappy|frustrat)", sent, re.I) and about and \
+                all(i.get("subject") == "competitor" for i in about) and not any((i.get("subject_name") or "?").lower() in sent.lower() for i in about)
+            if (refs and not about) or wrong or blames_us:
+                continue
+            keep.append(sent)
+        syn[key] = " ".join(keep)
 
 
 SYNTHETIC_NOTE = "based on SYNTHETIC test CRM data uploaded for the demo, not real company data"
@@ -412,7 +439,7 @@ def render_markdown(b: dict) -> str:
       "Signal IDs (S…) link to the Source Appendix.")
     g = b.get("grounding") or {}
     if g.get("checked"):
-        A(f">\n> **Grounding check:** a second model pass compared {g['checked']} statements with the evidence they cite — "
+        A(f">\n> **Grounding check:** {'a second model pass and ' if g.get('by') else ''}an offline check compared {g['checked']} statements with the evidence they cite — "
           f"{g.get('removed', 0)} unsupported statement(s) removed, {g.get('partial', 0)} corrected to match the evidence.")
     A("")
     A("## 1. Executive Summary")
@@ -422,6 +449,10 @@ def render_markdown(b: dict) -> str:
         A(f"{n}. **{x.get('headline')}** — {x.get('detail')} "
           f"*({x.get('polarity', 'neutral')}, urgency {x.get('urgency', '—')})* {_ids(x)}")
     A("")
+    if b.get("changes"):
+        A("## What changed since last week")
+        A(b["changes"])
+        A("")
 
     def section(num, title, key, summary_key):
         A(f"## {num}. {title}")

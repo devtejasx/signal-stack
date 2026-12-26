@@ -1,32 +1,19 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% import "_vote.html" as ui %}
 {% block content %}
-<h1>Intelligence Feed</h1>
-<p class="muted">Chronological developments collected from approved sources (duplicates folded into the original as corroboration).</p>
-<form class="panel" method="get">
-<div class="grid g4">
-<div><label>Category</label><select name="category"><option value="">all</option>{% for c in ['customers','competitors','market','internal'] %}<option {{ 'selected' if f.category == c }}>{{ c }}</option>{% endfor %}</select></div>
-<div><label>Competitor</label><select name="competitor"><option value="">all</option>{% for k in comps %}<option value="{{ k.id }}" {{ 'selected' if f.competitor|string == k.id|string }}>{{ k.name }}</option>{% endfor %}</select></div>
-<div><label>Date (last N days)</label><input type="number" name="days" value="{{ f.days }}" min="1"></div>
-<div><label>Min relevance</label><input type="number" step="0.05" name="min_rel" value="{{ f.min_rel }}" min="0" max="1"></div>
-<div><label>Impact</label><select name="impact"><option value="">any</option><option value="medium" {{ 'selected' if f.impact == 'medium' }}>medium+</option><option value="high" {{ 'selected' if f.impact == 'high' }}>high</option></select></div>
-<div><label>Opportunity / threat</label><select name="polarity"><option value="">all</option>{% for c in ['opportunity','threat','neutral'] %}<option {{ 'selected' if f.polarity == c }}>{{ c }}</option>{% endfor %}</select></div>
-<div><label>Verification</label><select name="verification"><option value="">all</option>{% for c in ['primary_source','corroborated','reported','user_generated','internal','unverified'] %}<option {{ 'selected' if f.verification == c }}>{{ c }}</option>{% endfor %}</select></div>
-<div><label>Search</label><input type="text" name="q" value="{{ f.q }}"></div>
-</div>
-<div class="row" style="margin-top:10px"><label><input type="checkbox" name="significant" value="1" {{ 'checked' if f.significant }}> significant only</label>
-<label>Sort <select name="sort" style="width:auto"><option value="date" {{ 'selected' if f.sort == 'date' }}>newest</option><option value="score" {{ 'selected' if f.sort == 'score' }}>importance</option></select></label>
-<button class="btn sm">Filter</button><a class="btn sm ghost" href="/c/{{ company.id }}/feed">Reset</a> <span class="muted small">{{ rows|length }} records</span></div>
-</form>
-<table>
-<tr><th>Date</th><th>Development</th><th>Category</th><th>Rel.</th><th>Impact</th><th>Score</th><th>Verification</th></tr>
-{% for i in rows %}
-<tr><td class="tiny">{{ (i.published_at or i.discovered_at)[:10] }}{% if not i.published_at %}<br><span class="muted">(found)</span>{% endif %}</td>
-<td><a href="/c/{{ company.id }}/items/{{ i.id }}"><b>{{ i.title|trunc(120) }}</b></a>
-<div class="tiny muted">{{ i.publisher }} · via {{ i.source_name|trunc(50) }}{% if i.competitor %} · <b>{{ i.competitor }}</b>{% endif %}{% if i.corroborations %} · corroborated ×{{ i.corroborations }}{% endif %}</div>
-{% set a = i.analysis|loads %}{% if a.interpretation and a.interpretation.why_it_matters %}<div class="small" style="margin-top:3px">💡 {{ a.interpretation.why_it_matters|trunc(200) }}</div>{% endif %}</td>
-<td><span class="chip {{ i.category }}">{{ i.category }}</span><br>{% if i.significant %}<span class="chip ok">significant</span>{% endif %} <span class="chip {{ i.polarity }}">{{ i.polarity or '' }}</span></td>
-<td class="score">{{ i.relevance|pct }}</td><td class="score">{{ i.impact|pct }}</td><td class="score"><b>{{ i.score|pct }}</b></td>
-<td><span class="chip {{ i.verification }}">{{ (i.verification or '').replace('_',' ') }}</span><div class="tiny muted">rel. {{ i.credibility|pct }} · ev. {{ i.evidence_strength|pct }}</div></td></tr>
-{% else %}<tr><td colspan="7" class="muted">No records match.</td></tr>{% endfor %}
-</table>
+{% macro url(k, v) %}?{% for a, b in dict(f, **{k: v}).items() if b not in ('', none, 0.0) %}{{ a }}={{ b|urlencode }}&{% endfor %}{% endmacro %}
+<h1>News</h1><p class="muted">Most important first. Mark what helps you, and the order adapts to you.</p>
+<div class="row" style="gap:7px;margin:14px 0">{% for v, l in [('', 'Everything'), ('own', 'About ' ~ company.name), ('competitor', 'Competitors'), ('market', 'Market')] %}<a class="chip {{ 'on' if f.about == v }}" href="{{ url('about', v) }}" {% if f.about == v %}aria-current="true"{% endif %}>{{ l }}</a>{% endfor %}
+<a class="chip {{ 'on' if f.significant }}" href="{{ url('significant', '' if f.significant else '1') }}">Only important</a></div>
+<form method="get" class="card plain" style="margin-bottom:18px"><input type="hidden" name="about" value="{{ f.about }}"><input type="hidden" name="significant" value="{{ f.significant }}">
+<div class="row" style="align-items:flex-end"><div class="grow"><label for="fq">Search</label><input id="fq" type="search" name="q" value="{{ f.q }}" placeholder="Word or name"></div>
+<div style="flex:1 1 150px"><label for="fc">Competitor</label><select id="fc" name="competitor"><option value="">All</option>{% for k in comps %}<option value="{{ k.id }}" {{ 'selected' if f.competitor|string == k.id|string }}>{{ k.name }}</option>{% endfor %}</select></div>
+<div style="flex:1 1 130px"><label for="fd">Time</label><select id="fd" name="days">{% for d, l in [(7, 'Last 7 days'), (30, 'Last 30 days'), (90, 'Last 3 months'), (365, 'Last year')] %}<option value="{{ d }}" {{ 'selected' if f.days == d }}>{{ l }}</option>{% endfor %}</select></div>
+<div style="flex:1 1 150px"><label for="fs">Order</label><select id="fs" name="sort"><option value="score">Most important</option><option value="date" {{ 'selected' if f.sort == 'date' }}>Newest</option></select></div><button class="btn">Show</button></div></form>
+<div class="card">{% for i in rows %}{% set a = i.analysis|loads %}
+<article class="news"><div class="row" style="gap:6px">{{ ui.about(i, company) }}<span class="tiny">{{ TOPIC.get(i.topic, '') }}</span></div>
+<h3><a href="/c/{{ company.id }}/items/{{ i.id }}">{{ i.title|trunc(170) }}</a></h3>
+<div class="tiny">{{ i.publisher }}{% if i.published_at %} · {{ i.published_at|day }}{% endif %}{% if i.corroborations %} · also reported by {{ i.corroborations }} other{{ 's' if i.corroborations > 1 }}{% endif %}{% if i.verification == 'unverified' %} · source not known to us{% endif %}</div>
+{% if a.interpretation and a.interpretation.why_it_matters %}<p class="why small">{{ a.interpretation.why_it_matters|trunc(230) }}</p>{% elif i.snippet %}<p class="small muted" style="margin:6px 0 0">{{ i.snippet|trunc(190) }}</p>{% endif %}
+{% if can_change %}<div class="row" style="margin-top:10px">{{ ui.vote(company, i.id, votes.get(i.id, 0)) }}</div>{% endif %}</article>
+{% else %}<p class="muted" style="margin:0">Nothing matches. Try a longer time or fewer filters. <a href="/c/{{ company.id }}/feed?days=365">Show everything from the last year</a></p>{% endfor %}</div>
 {% endblock %}

@@ -1,74 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Company Intelligence Profile</h1>
-<p class="muted">Built from initial research (verified facts vs. assumptions) and the founder interview. Everything here is editable;
-saving re-scores every collected signal against the updated profile.</p>
-{% if request.query_params.get('saved') %}<div class="banner ok">Profile saved and signals re-scored.</div>{% endif %}
-
-<div class="grid g2">
-<div class="panel">
-  <h2 style="margin-top:0">Verified facts <span class="chip ok">{{ facts|selectattr('kind','equalto','fact')|list|length }}</span></h2>
-  <p class="tiny muted">Each fact was matched against the text of a page we actually fetched.</p>
-  {% for f in facts if f.kind == 'fact' %}
-  <div class="small" style="margin:6px 0">• {{ f.statement }} <span class="tiny muted">— {% if f.source_url %}<a href="{{ f.source_url }}" target="_blank" rel="noopener">source</a>{% endif %} · {{ f.verification }}</span></div>
-  {% endfor %}
-</div>
-<div class="panel">
-  <h2 style="margin-top:0">Assumptions to confirm <span class="chip discovered">{{ facts|selectattr('kind','equalto','assumption')|list|length }}</span></h2>
-  <p class="tiny muted">Inferences that could not be matched to fetched text. The interview confirms or corrects them.</p>
-  {% for f in facts if f.kind == 'assumption' %}
-  <div class="small" style="margin:6px 0">• {{ f.statement }} <span class="tiny muted">— basis: {{ f.verification }}</span></div>
-  {% endfor %}
-  <h3>Pages read</h3>
-  {% for pg in pages %}<div class="tiny"><span class="chip">{{ pg.kind }}</span> <a href="{{ pg.url }}" target="_blank" rel="noopener">{{ pg.url|trunc(80) }}</a></div>{% endfor %}
-</div>
-</div>
-
-<form method="post" action="/c/{{ company.id }}/profile" data-slow="Saving and re-scoring signals…">
-<div class="panel">
-  <h2 style="margin-top:0">Research profile</h2>
-  <label>Summary</label><textarea name="summary">{{ p.summary }}</textarea>
-  <div class="grid g2">
-    <div><label>Industry</label><input type="text" name="industry" value="{{ p.industry }}"></div>
-    <div><label>Business model</label><input type="text" name="business_model" value="{{ p.business_model }}"></div>
-  </div>
-  <div class="grid g3">
-  {% for k in ['offerings','customer_segments','geographies','value_props','revenue_streams','category_keywords','customer_problem_queries','market_topics','regulatory_topics'] %}
-    <div><label>{{ k.replace('_',' ')|title }} (one per line)</label><textarea name="{{ k }}">{{ (p[k] or [])|join('\n') }}</textarea></div>
-  {% endfor %}
-  </div>
-</div>
-<div class="panel" id="interview">
-  <h2 style="margin-top:0">Founder intelligence (from the interview)</h2>
-  <div class="grid g2">
-  {% for k, label in intel_fields %}
-    <div><label>{{ label }}{% if k in (p.skipped_areas or []) %} <span class="chip">skipped – confidential</span>{% endif %}</label>
-    <textarea name="intel_{{ k }}">{% for v in p.intelligence.get(k, []) %}{{ v.text if v is mapping else v }}
-{% endfor %}</textarea></div>
-  {% endfor %}
-  </div>
-  <button class="btn" style="margin-top:12px">Save profile</button>
-</div>
-</form>
-
-<div class="panel">
-  <h2 style="margin-top:0">Interview answers <a class="btn sm ghost" href="/c/{{ company.id }}/interview">Open interview</a></h2>
-  {% for q in qa if q.status != 'pending' %}
-  <div class="qa {{ 'follow' if q.is_followup }}"><div class="q">{{ 'Follow-up: ' if q.is_followup }}{{ q.question }} <span class="chip">{{ FIELD_LABEL.get(q.area, q.area) }}</span></div>
-    <form method="post" action="/c/{{ company.id }}/interview/{{ q.id }}/edit" data-slow="Updating profile…">
-      <textarea name="answer" style="min-height:60px">{{ q.answer or '' }}</textarea>
-      <button class="btn sm ghost">Update answer</button> {% if q.status == 'skipped' %}<span class="chip">skipped</span>{% endif %}</form></div>
-  {% else %}<p class="muted">No answers yet.</p>{% endfor %}
-</div>
-
-<div class="panel">
-  <h2 style="margin-top:0">Business context changed?</h2>
-  <p class="small muted">Describe what changed (new market, product pivot, new customer segment…). The system updates the profile, reassesses every
-  source's relevance, retires sources that no longer fit, discovers new ones and records what changed and why.</p>
-  <form method="post" action="/c/{{ company.id }}/context"><textarea name="change" required placeholder="e.g. We are pausing the UK and focusing on Germany and Ireland for postgraduate STEM students from 2027."></textarea>
-  <button class="btn" style="margin-top:8px">Reassess Signal Stack</button></form>
-  {% if revisions %}<h3>Revisions</h3>{% for r in revisions %}<div class="small"><a href="/c/{{ company.id }}/revisions/{{ r.id }}">{{ r.created_at|dt }} — {{ r.reason|trunc(110) }}</a></div>{% endfor %}{% endif %}
-  <h3>Profile version history</h3>
-  {% for h in history %}<div class="tiny muted">v{{ h.version }} · {{ h.created_at|dt }} · {{ h.reason }}</div>{% endfor %}
-</div>
+{% set dis = '' if can_change else 'disabled' %}{% set guess = facts|selectattr('kind', 'equalto', 'assumption')|list %}{% set sure = facts|selectattr('kind', 'equalto', 'fact')|list %}
+<h1>Company details</h1><p class="muted">This is what we think {{ company.name }} does. Correct anything that is wrong, and the news is ranked again.</p>
+{% if request.query_params.get('saved') %}<div class="note good" role="status">Saved. The news is ranked again.</div>{% endif %}
+{% if can_change %}<p><a class="btn ghost" href="/c/{{ company.id }}/interview">Answer questions about your goals</a></p>{% endif %}
+<form method="post" action="/c/{{ company.id }}/profile" data-slow="Saving and ranking the news again…"><div class="card">
+<div class="field"><label for="s">What the company does</label><textarea id="s" name="summary" {{ dis }}>{{ p.summary }}</textarea></div>
+<div class="grid g2"><div class="field"><label for="i">Industry {% if p.industry_confidence and p.research_by == 'built-in ML' %}<span class="muted">(our model is {{ (100 * p.industry_confidence)|round|int }}% sure)</span>{% endif %}</label><input id="i" type="text" name="industry" value="{{ p.industry }}" {{ dis }}></div><div class="field"><label for="b">How it earns money</label><input id="b" type="text" name="business_model" value="{{ p.business_model }}" {{ dis }}></div></div>
+<div class="grid g2">{% for k, l in [('offerings', 'Products and services'), ('customer_segments', 'Customers'), ('geographies', 'Countries'), ('category_keywords', 'Words that describe the market')] %}<div class="field"><label for="{{ k }}">{{ l }} <span class="muted">(one per line)</span></label><textarea id="{{ k }}" name="{{ k }}" {{ dis }}>{{ (p[k] or [])|join('\n') }}</textarea></div>{% endfor %}</div>
+<details><summary>What we search the news for</summary><div class="grid g2">{% for k, l in [('customer_problem_queries', 'Customer problems'), ('market_topics', 'Market news'), ('regulatory_topics', 'Rules and laws'), ('value_props', 'Why customers choose it'), ('revenue_streams', 'Sources of income')] %}<div class="field"><label for="{{ k }}">{{ l }}</label><textarea id="{{ k }}" name="{{ k }}" {{ dis }}>{{ (p[k] or [])|join('\n') }}</textarea></div>{% endfor %}</div></details>
+<details style="margin-top:14px" id="interview"><summary>Your goals and priorities</summary><div class="grid g2">{% for k, l in intel_fields %}<div class="field"><label for="x{{ k }}">{{ l }}</label><textarea id="x{{ k }}" name="intel_{{ k }}" {{ dis }}>{% for v in p.intelligence.get(k, []) %}{{ v.text if v is mapping else v }}
+{% endfor %}</textarea></div>{% endfor %}</div></details>
+{% if can_change %}<button class="btn" style="margin-top:18px">Save</button>{% endif %}</div></form>
+<div class="grid g2" style="margin-top:18px"><section class="card"><h2>What we know</h2><p class="tiny">Found on a page we read.</p><ul class="list small">{% for f in sure %}<li>{{ f.statement }} {% if f.source_url %}<a href="{{ f.source_url }}" target="_blank" rel="noopener">source</a>{% endif %}</li>{% else %}<li>Nothing confirmed yet.</li>{% endfor %}</ul></section>
+<section class="card"><h2>What we guess</h2><p class="tiny">Not confirmed by any page.</p><ul class="list small">{% for f in guess %}<li>{{ f.statement }}</li>{% else %}<li>No open guesses.</li>{% endfor %}</ul></section></div>
+{% if can_change %}<section class="card" style="margin-top:18px"><h2>Did your business change?</h2><p class="small muted">For example a new country, a new product or new customers. We then check every source again.</p><form method="post" action="/c/{{ company.id }}/context"><label class="sr" for="ch">What changed?</label><textarea id="ch" name="change" required placeholder="We are starting in Germany in spring."></textarea><button class="btn ghost" style="margin-top:10px">Update</button></form></section>{% endif %}
+<details style="margin-top:18px"><summary>Pages we read and earlier versions</summary>{% for pg in pages %}<div class="tiny"><a href="{{ pg.url }}" target="_blank" rel="noopener">{{ pg.url|trunc(90) }}</a></div>{% endfor %}{% for r in revisions %}<div class="small"><a href="/c/{{ company.id }}/revisions/{{ r.id }}">{{ r.created_at|day }}: {{ r.reason|trunc(110) }}</a></div>{% endfor %}{% for h in history %}<div class="tiny">Version {{ h.version }}, {{ h.created_at|day }}: {{ h.reason }}</div>{% endfor %}</details>
 {% endblock %}

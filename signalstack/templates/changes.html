@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% import "_vote.html" as ui %}
+{% block content %}
+<h1>What changed</h1><p class="muted">This week compared with the week before. We only call it a change when it is too big to be chance.</p>
+{% if not change.ready %}<div class="card"><p style="margin:0">There is no news with dates yet. Come back after the first scan.</p></div>{% else %}
+{% if change.stale_days %}<div class="note warn small">The newest item is {{ change.stale_days }} days old, so this compares the two weeks up to {{ change.until|day }}.</div>{% endif %}
+<div class="split"><section class="card"><h2>Clear changes</h2>{% if change.lines %}<ul class="list">{% for x in change.lines %}<li>{{ ui.line(x) }}</li>{% endfor %}</ul>{% else %}<p style="margin:0">No clear change. We saw {{ change.this_week }} items this week and {{ change.last_week }} the week before.</p>{% endif %}</section>
+<section class="card"><h2>New this week</h2>{% if change.new %}<ul class="list small">{% for i in change.new %}<li><a href="/c/{{ company.id }}/items/{{ i.id }}">{{ i.title|trunc(110) }}</a><div class="tiny">{{ i.publisher }}</div></li>{% endfor %}</ul>{% else %}<p class="small muted" style="margin:0">No new kind of event.</p>{% endif %}</section></div>
+{% macro chart(rows, title, hint) %}{% if rows %}<section class="card" style="margin-top:18px"><h2 style="margin-bottom:2px">{{ title }}</h2><p class="tiny">{{ hint }}</p>{% for r in rows %}{% set top = [r.weeks|max, 1]|max %}
+<div class="trend"><div><b>{{ r.label }}</b></div><div class="bars" role="img" aria-label="{{ r.label }}, last 8 weeks: {{ r.weeks|join(', ') }}">{% for n in r.weeks %}<i tabindex="-1" style="--h:{{ (100 * n / top)|round(1) if n else 0 }}%" data-tip="Week from {{ change.weeks[loop.index0] }}: {{ n }}"></i>{% endfor %}</div>
+<div class="small num nowrap">{{ r.now }} this week<div class="tiny">{{ r.before }} before</div></div></div>{% endfor %}</section>{% endif %}{% endmacro %}
+{{ chart(change.complaints, 'Bad reviews of competitors', '1 and 2 star app reviews per week, last 8 weeks. The green bar is this week.') }}
+{{ chart(change.competitors, 'News about competitors', 'News items per week, last 8 weeks. The green bar is this week.') }}
+{{ chart(change.topics, 'What the news is about', 'News items per week, last 8 weeks. The green bar is this week.') }}
+<p class="tiny" style="margin-top:12px">News feeds mostly return recent articles, so older weeks always look quieter. That is why the clear changes above compare shares, not counts.</p>{% endif %}
+{% endblock %}

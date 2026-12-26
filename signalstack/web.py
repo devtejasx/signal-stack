@@ -1,20 +1,25 @@
 """FastAPI dashboard + JSON API."""
 from __future__ import annotations
 
-import json
 import logging
+import os
+import re
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import markdown as mdlib
+from fastapi.concurrency import run_in_threadpool
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import adapters, analysis, brief, config, context, db, interview, llm, pipeline, scheduler
+from . import (adapters, analysis, ask, auth, brief, changes, config, context, db, evaluate, interview, llm, pipeline,
+               scheduler)
 from .internal import ingest_upload
-from .jobs import is_running, mark_stale_runs, run_in_background
+from .jobs import is_running, mark_stale_runs, run_in_background, run_job
+from .ml import company_kb
 from .profile import FIELD_LABEL, INTEL_FIELDS, get_profile, save_profile
 from .textutil import domain_of, truncate
 
@@ -29,6 +34,8 @@ async def lifespan(app: FastAPI):
     mark_stale_runs()
     if config.ENABLE_SCHEDULER:
         scheduler.start()
+    analysis.upgrade_old_records()
+    company_kb.size()  # load the built-in models now, not during the first visit
     yield
     scheduler.shutdown()
 
@@ -44,6 +51,81 @@ templates.env.filters["pct"] = lambda v: "—" if v is None else f"{v:.2f}"
 templates.env.globals["FIELD_LABEL"] = FIELD_LABEL
 
 
+TOPIC = changes.TOPIC
+templates.env.globals["TOPIC"] = TOPIC
+templates.env.globals["ONLINE"] = config.ONLINE
+templates.env.filters["day"] = lambda s: _day(s)
+SERVERLESS = bool(os.environ.get("VERCEL"))  # no work after the answer is sent: the page starts each scan step itself
+_COMPANY_PATH = re.compile(r"^(?:/api)?/c/(\d+)(/.*)?$")
+
+
+def _refs(text: str):
+    """[S12] in an answer becomes a small link to the source below it."""
+    from markupsafe import Markup, escape
+    html = re.sub(r"\[([SF]\d+)\]", r'<span class="ref">\1</span>', str(escape(text or "")))
+    if html.startswith("- "):
+        html = "<ul>" + "".join(f"<li>{x[2:]}</li>" for x in html.split("\n") if x.startswith("- ")) + "</ul>"
+    return Markup(html)
+
+
+templates.env.filters["refs"] = _refs
+
+
+def _day(s: str | None) -> str:
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(s).strftime("%d %b %Y").lstrip("0")
+    except (TypeError, ValueError):
+        return ""
+
+
+def _address(request: Request) -> str:
+    if SERVERLESS:  # set by the platform itself, so visitors cannot fake it
+        return (request.headers.get("x-vercel-forwarded-for") or request.headers.get("x-real-ip") or "").split(",")[0].strip() or "unknown"
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def who_may_do_what(request: Request, call_next):
+    """One place decides access for every company page: you see demos and your own companies, and change only your own."""
+    if request.url.path.startswith("/static") or request.url.path == "/health":
+        return await call_next(request)
+    v = await run_in_threadpool(auth.visitor, request.cookies.get(auth.COOKIE))
+    request.state.visitor = v
+    if m := _COMPANY_PATH.match(request.url.path):
+        c = await run_in_threadpool(db.one, "SELECT id, owner FROM companies WHERE id=?", (int(m[1]),))
+        reading = request.method in ("GET", "HEAD") or (m[2] or "") == "/ask"
+        if not c or not auth.can_view(c, v):
+            return _problem(request, 404, "We can't find this company", "It may belong to another account, or it was removed.")
+        if not reading and not auth.can_change(c, v):
+            return _problem(request, 403, "This is a demo company", "You can look around freely. To change things, analyse a company of your own.")
+    response = await call_next(request)
+    if v.new and not request.url.path.startswith("/api/cron") and auth.COOKIE not in response.headers.get("set-cookie", ""):
+        _remember(response, v.owner)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+def _remember(response: Response, owner: str) -> None:
+    response.set_cookie(auth.COOKIE, auth.sign(owner), max_age=auth.MAX_AGE, httponly=True, samesite="lax", secure=config.ONLINE)
+
+
+def _problem(request: Request, status: int, title: str, text: str) -> Response:
+    if request.url.path.startswith("/api/") or "application/json" in request.headers.get("accept", ""):
+        return JSONResponse({"error": f"{title}. {text}"}, status_code=status)
+    r = render(request, "message.html", title=title, text=text)
+    r.status_code = status
+    return r
+
+
+@app.exception_handler(HTTPException)
+async def http_problem(request: Request, e: HTTPException):
+    text = {404: "The page you opened does not exist.", 400: str(e.detail)}.get(e.status_code, str(e.detail))
+    return _problem(request, e.status_code, "Page not found" if e.status_code == 404 else "That did not work", text)
+
+
 def company_or_404(cid: int) -> dict:
     c = db.one("SELECT * FROM companies WHERE id=?", (cid,))
     if not c:
@@ -51,16 +133,18 @@ def company_or_404(cid: int) -> dict:
     return c
 
 
-def render(request: Request, name: str, **ctx) -> HTMLResponse:
-    cid = ctx.get("company", {}).get("id") if isinstance(ctx.get("company"), dict) else None
+def render(request: Request, template: str, **ctx) -> HTMLResponse:
+    company = ctx.get("company")
+    v = getattr(request.state, "visitor", None) or auth.visitor(request.cookies.get(auth.COOKIE))
     failures = []
-    if cid:
+    if company:
         failures = db.q("SELECT * FROM job_runs WHERE company_id=? AND status IN ('failed','missed') AND "
-                        "started_at >= datetime('now','-14 days') ORDER BY id DESC LIMIT 3", (cid,))
-        ctx.setdefault("running", db.q("SELECT * FROM job_runs WHERE company_id=? AND status='running' ORDER BY id DESC", (cid,)))
-    ctx.update(request=request, llm_label=llm.active_provider_label(), recent_failures=failures,
-               scheduler_on=scheduler.running(), companies=db.q("SELECT id, name FROM companies ORDER BY id"))
-    return templates.TemplateResponse(request, name, ctx)
+                        "started_at >= ? ORDER BY id DESC LIMIT 1", (company["id"], db.ago(3)))
+        ctx.setdefault("running", db.q("SELECT * FROM job_runs WHERE company_id=? AND status='running' ORDER BY id DESC", (company["id"],)))
+    ctx.update(request=request, llm_label=llm.active_provider_label(), recent_failures=failures, visitor=v,
+               can_change=bool(company) and auth.can_change(company, v), scheduler_on=scheduler.running(),
+               companies=db.q("SELECT id, name, owner FROM companies WHERE owner IS NULL OR owner=? ORDER BY owner IS NULL, id DESC", (v.owner,)))
+    return templates.TemplateResponse(request, template, ctx)
 
 
 def back(url: str) -> RedirectResponse:
@@ -69,58 +153,214 @@ def back(url: str) -> RedirectResponse:
 
 # --------------------------------------------------------------------------- companies
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request):
-    rows = db.q("""SELECT c.*, (SELECT COUNT(*) FROM sources s WHERE s.company_id=c.id AND s.status='approved') sources,
-                   (SELECT COUNT(*) FROM items i WHERE i.company_id=c.id) items,
-                   (SELECT COUNT(*) FROM briefs b WHERE b.company_id=c.id) briefs,
-                   (SELECT COUNT(*) FROM competitors k WHERE k.company_id=c.id AND k.status='approved') competitors
-                   FROM companies c ORDER BY c.id""")
-    return render(request, "home.html", rows=rows)
+def home(request: Request, problem: str = "", name: str = "", website: str = ""):
+    v = request.state.visitor
+    rows = db.q("""SELECT c.*, (SELECT COUNT(*) FROM items i WHERE i.company_id=c.id) items,
+                   (SELECT COUNT(*) FROM competitors k WHERE k.company_id=c.id AND k.status='approved') competitors,
+                   (SELECT MAX(id) FROM briefs b WHERE b.company_id=c.id) brief
+                   FROM companies c WHERE c.owner IS NULL OR c.owner=? ORDER BY c.id DESC""", (v.owner,))
+    for r in rows:
+        r["industry"] = get_profile(r["id"]).get("industry", "")
+    return render(request, "home.html", mine=[r for r in rows if r["owner"]], demos=[r for r in rows if not r["owner"]][::-1],
+                  problem=problem[:300], name=name[:80], website=website[:200], known=company_kb.size())
 
 
 @app.post("/companies")
-def add_company(name: str = Form(...), website: str = Form(...)):
-    cid = pipeline.create_company(name, website)
-    if not db.one("SELECT 1 FROM research_pages WHERE company_id=?", (cid,)):
-        run_in_background(cid, "research", "manual", pipeline.research_job(cid))
-    return back(f"/c/{cid}")
+def add_company(request: Request, name: str = Form(""), website: str = Form("")):
+    from urllib.parse import urlencode
+    v, address = request.state.visitor, _address(request)
+
+    def again(text: str):
+        return back("/?" + urlencode({"problem": text, "name": name, "website": website}))
+    try:
+        name, website = pipeline.clean_input(name, website)
+    except pipeline.BadInput as e:
+        return again(str(e))
+    had = db.one("SELECT id FROM companies WHERE domain=? AND owner=?", (domain_of(website), v.owner))
+    if had:
+        return back(f"/c/{had['id']}")
+    if limit := auth.scan_limit(v, address):
+        return again(limit)
+    auth.count_scan(v, address)
+    return back(f"/c/{pipeline.create_company(name, website, v.owner)}/scan")
+
+
+@app.get("/c/{cid}/scan", response_class=HTMLResponse)
+def scan_page(request: Request, cid: int):
+    c = company_or_404(cid)
+    if pipeline.scan_position(cid) >= len(pipeline.SCAN_STEPS):
+        return back(f"/c/{cid}")
+    if not SERVERLESS and auth.can_change(c, request.state.visitor):
+        run_in_background(cid, "scan", "manual", pipeline.scan_job(cid))
+    return render(request, "scan.html", company=c, steps=[label for _, label, _ in pipeline.SCAN_STEPS], drive=SERVERLESS, running=[])
+
+
+@app.get("/api/c/{cid}/scan")
+def scan_status(cid: int):
+    j = db.one("SELECT status, progress, error FROM job_runs WHERE company_id=? AND job='scan' ORDER BY id DESC LIMIT 1", (cid,)) or {}
+    return {"done": pipeline.scan_position(cid), "total": len(pipeline.SCAN_STEPS), "status": j.get("status", "waiting"),
+            "message": j.get("progress") or "", "failed": j.get("status") == "failed"}
+
+
+@app.post("/api/c/{cid}/scan")
+def scan_next(cid: int):
+    """Run the next step inside this request (hosts without background work) or restart a scan that stopped."""
+    n = pipeline.scan_position(cid)
+    if n < len(pipeline.SCAN_STEPS):
+        if SERVERLESS:
+            run_job(cid, "scan", "manual", pipeline.scan_step_job(cid, n))
+        else:
+            run_in_background(cid, "scan", "manual", pipeline.scan_job(cid))
+    return scan_status(cid)
 
 
 @app.get("/c/{cid}", response_class=HTMLResponse)
 def overview(request: Request, cid: int):
     c = company_or_404(cid)
+    if pipeline.scan_position(cid) < 1:
+        return back(f"/c/{cid}/scan")
     p = get_profile(cid)
-    stats = {
-        "facts": db.scalar("SELECT COUNT(*) FROM facts WHERE company_id=? AND kind='fact'", (cid,)),
-        "assumptions": db.scalar("SELECT COUNT(*) FROM facts WHERE company_id=? AND kind='assumption'", (cid,)),
-        "interview": interview.progress(cid),
-        "sources": {r["status"]: r["n"] for r in db.q("SELECT status, COUNT(*) n FROM sources WHERE company_id=? GROUP BY status", (cid,))},
-        "by_cat": {r["category"]: r["n"] for r in db.q("SELECT category, COUNT(*) n FROM sources WHERE company_id=? AND status='approved' GROUP BY category", (cid,))},
-        "competitors": db.scalar("SELECT COUNT(*) FROM competitors WHERE company_id=? AND status='approved'", (cid,)),
-        "records": db.scalar("SELECT COUNT(*) FROM items WHERE company_id=?", (cid,)),
-        "significant": db.scalar("SELECT COUNT(*) FROM items WHERE company_id=? AND significant=1", (cid,)),
-        "crawls": db.scalar("SELECT COUNT(*) FROM crawl_runs WHERE company_id=?", (cid,)),
-        "briefs": db.scalar("SELECT COUNT(*) FROM briefs WHERE company_id=?", (cid,)),
-        "audits": db.scalar("SELECT COUNT(*) FROM audits WHERE company_id=?", (cid,)),
-    }
-    latest = db.one("SELECT id, title, created_at FROM briefs WHERE company_id=? ORDER BY id DESC LIMIT 1", (cid,))
-    top = db.q("SELECT * FROM items WHERE company_id=? AND significant=1 AND dup_of IS NULL ORDER BY score DESC LIMIT 6", (cid,))
-    jobs = db.q("SELECT * FROM job_runs WHERE company_id=? ORDER BY id DESC LIMIT 8", (cid,))
-    return render(request, "overview.html", company=c, profile=p, stats=stats, latest=latest, top=top, jobs=jobs,
-                  next_runs=scheduler.next_runs(cid))
+    latest = db.one("SELECT * FROM briefs WHERE company_id=? ORDER BY id DESC LIMIT 1", (cid,))
+    data = db.loads(latest["data"], {}) if latest else {}
+    top = db.q("SELECT i.*, k.name AS competitor FROM items i LEFT JOIN competitors k ON k.id=i.competitor_id WHERE i.company_id=? AND "
+               "i.significant=1 AND i.dup_of IS NULL ORDER BY i.score DESC LIMIT 4", (cid,))
+    acts = db.q("SELECT * FROM actions WHERE brief_id=? AND status IN ('open','in_progress') ORDER BY priority, id LIMIT 3", (latest["id"],)) if latest else []
+    comps = db.q("SELECT id, name, domain, similarity FROM competitors WHERE company_id=? AND status='approved' ORDER BY similarity DESC LIMIT 10", (cid,))
+    counts = {"news": db.scalar("SELECT COUNT(*) FROM items WHERE company_id=? AND dup_of IS NULL", (cid,)),
+              "important": db.scalar("SELECT COUNT(*) FROM items WHERE company_id=? AND significant=1 AND dup_of IS NULL", (cid,)),
+              "competitors": db.scalar("SELECT COUNT(*) FROM competitors WHERE company_id=? AND status='approved'", (cid,)),
+              "sources": db.scalar("SELECT COUNT(*) FROM sources WHERE company_id=? AND status='approved' AND type!='upload'", (cid,))}
+    return render(request, "overview.html", company=c, profile=p, latest=latest, brief=data, top=top, acts=acts, comps=comps, counts=counts,
+                  change=changes.weekly(cid), interview=interview.progress(cid), scan_open=pipeline.scan_position(cid) < 4, suggestions=ask.suggestions(cid)[:3])
+
+
+# --------------------------------------------------------------------------- what changed, ask, feedback
+@app.get("/c/{cid}/changes", response_class=HTMLResponse)
+def changes_page(request: Request, cid: int):
+    return render(request, "changes.html", company=company_or_404(cid), change=changes.weekly(cid))
+
+
+@app.get("/c/{cid}/ask", response_class=HTMLResponse)
+def ask_page(request: Request, cid: int):
+    past = db.q("SELECT * FROM questions WHERE company_id=? ORDER BY id DESC LIMIT 20", (cid,))
+    for x in past:
+        x["answer"] = db.loads(x["answer"], {})
+    return render(request, "ask.html", company=company_or_404(cid), past=past, suggestions=ask.suggestions(cid))
+
+
+@app.post("/c/{cid}/ask")
+def ask_now(request: Request, cid: int, question: str = Form(...)):
+    v = request.state.visitor
+    if question.strip():
+        if config.LIMITS and auth.too_many(v.owner, "ask", 40, 1):
+            return _problem(request, 429, "That is a lot of questions", "You can ask 40 questions a day. Please come back tomorrow.")
+        auth.count(v.owner, "ask")
+        ask.answer(cid, question)
+    return back(f"/c/{cid}/ask#latest")
+
+
+@app.post("/api/c/{cid}/items/{iid}/feedback")
+def feedback(cid: int, iid: int, value: int = Form(...)):
+    """value: 1 useful, -1 not useful, 0 take the answer back. The ranking is updated straight away."""
+    if value not in (1, 0, -1) or not db.one("SELECT 1 FROM items WHERE id=? AND company_id=?", (iid, cid)):
+        raise HTTPException(400, "unknown record or answer")
+    db.execute("DELETE FROM feedback WHERE company_id=? AND item_id=?", (cid, iid))
+    if value:
+        db.insert("feedback", {"company_id": cid, "item_id": iid, "value": value, "created_at": db.now()})
+    analysis.score_items(cid)
+    return {"value": value, "clicks": db.scalar("SELECT COUNT(*) FROM feedback WHERE company_id=?", (cid,))}
+
+
+# --------------------------------------------------------------------------- accounts
+@app.get("/account", response_class=HTMLResponse)
+def account_page(request: Request, new: int = 0, next: str = "/"):
+    return render(request, "account.html", new=bool(new), problem="", email="", next=_safe_next(next))
+
+
+def _safe_next(url: str) -> str:
+    return url if re.fullmatch(r"/(?![/\\])[\w/?=&.#-]*", url or "") else "/"
+
+
+@app.post("/account", response_class=HTMLResponse)
+def account_enter(request: Request, email: str = Form(""), password: str = Form(""), new: int = Form(0), next: str = Form("/")):
+    v = request.state.visitor
+    if new:
+        owner, problem = auth.sign_up(email, password, v.owner if not config.LIMITS else f"ip:{_address(request)}")
+        if owner:
+            auth.adopt(v.owner, owner)
+    else:
+        owner, problem = auth.log_in(email, password, v.owner)
+    if not owner:
+        return render(request, "account.html", new=bool(new), problem=problem, email=email[:200], next=_safe_next(next))
+    r = back(_safe_next(next))
+    _remember(r, owner)
+    return r
+
+
+@app.post("/logout")
+def logout():
+    r = back("/")
+    r.delete_cookie(auth.COOKIE)
+    return r
+
+
+# --------------------------------------------------------------------------- accuracy test
+@app.get("/accuracy", response_class=HTMLResponse)
+def accuracy_page(request: Request):
+    marked = {m["sample_id"] for m in db.q("SELECT sample_id FROM labels")}
+    rows = evaluate.sample()
+    left = [r for r in rows if r["id"] not in marked]
+    return render(request, "accuracy.html", item=left[0] if left and not config.ONLINE else None, r=evaluate.results(), left=len(left),
+                  model=_model_card())
+
+
+def _model_card() -> dict:
+    f = BASE / "ml" / "models" / "industry_scores.json"
+    return db.loads(f.read_text(encoding="utf-8"), {}) if f.exists() else {}
+
+
+@app.post("/accuracy")
+def accuracy_mark(sample_id: str = Form(...), subject: str = Form(...), important: int = Form(...), supported: int = Form(...)):
+    if config.ONLINE:
+        raise HTTPException(403, "Marking is only possible on your own computer.")
+    if subject not in ("own", "competitor", "market") or sample_id not in {r["id"] for r in evaluate.sample()}:
+        raise HTTPException(400, "unknown answer")
+    db.execute("DELETE FROM labels WHERE sample_id=?", (sample_id,))
+    db.insert("labels", {"sample_id": sample_id, "subject": subject, "important": int(bool(important)), "supported": max(-1, min(1, supported)),
+                         "created_at": db.now()})
+    return back("/accuracy")
+
+
+@app.post("/accuracy/undo")
+def accuracy_undo():
+    last = db.one("SELECT id FROM labels ORDER BY id DESC LIMIT 1")
+    if last and not config.ONLINE:
+        db.execute("DELETE FROM labels WHERE id=?", (last["id"],))
+    return back("/accuracy")
+
+
+@app.post("/c/{cid}/delete")
+def delete_company(cid: int):
+    db.execute("DELETE FROM companies WHERE id=?", (cid,))
+    scheduler.sync_jobs()
+    return back("/")
 
 
 @app.post("/c/{cid}/run/{job}")
-def run_step(cid: int, job: str):
+def run_step(request: Request, cid: int, job: str):
     company_or_404(cid)
     makers = {"research": pipeline.research_job(cid), "discovery": pipeline.discovery_job(cid),
               "monitor": pipeline.monitor_job(cid, "manual"), "manual_brief": pipeline.weekly_brief_job(cid, "manual"),
               "monthly_audit": pipeline.audit_job(cid, "manual")}
+    v = request.state.visitor
+    if config.LIMITS and auth.too_many(v.owner, "run", 20, 1):
+        return _problem(request, 429, "That is enough for today", "You can start 20 updates a day. Please come back tomorrow.")
+    auth.count(v.owner, "run")
     if job not in makers:
         raise HTTPException(400, "unknown job")
     run_in_background(cid, job, "manual", makers[job])
     scheduler.sync_jobs()
-    return back(f"/c/{cid}/runs" if job != "research" else f"/c/{cid}")
+    return back({"discovery": f"/c/{cid}/stack", "manual_brief": f"/c/{cid}/briefs", "monthly_audit": f"/c/{cid}/audits"}.get(job, f"/c/{cid}"))
 
 
 @app.api_route("/api/cron/{job}", methods=["GET", "POST"])
@@ -136,18 +376,27 @@ def cron_trigger(job: str, request: Request):
     makers = {"weekly_brief": pipeline.weekly_brief_job, "monthly_audit": pipeline.audit_job, "monitor": pipeline.monitor_job}
     if job not in makers:
         raise HTTPException(400, "unknown job")
-    started = []
-    for c in db.q("SELECT id FROM companies WHERE status IN ('stack_ready','monitoring') ORDER BY id"):
+    started, t0 = [], time.monotonic()
+    # Guests' companies are not refreshed. On hosts with a time limit the longest-waiting companies come first.
+    for c in db.q("SELECT c.id FROM companies c WHERE c.status IN ('stack_ready','monitoring') AND (c.owner IS NULL OR c.owner LIKE 'u:%') "
+                  "ORDER BY COALESCE((SELECT MAX(j.started_at) FROM job_runs j WHERE j.company_id=c.id AND j.job=?), ''), c.id", (job,)):
+        if SERVERLESS and time.monotonic() - t0 > 170:
+            break
         started.append({"company_id": c["id"], "job_id": run_in_background(c["id"], job, "external_cron", makers[job](c["id"], "external_cron"))})
     return {"job": job, "started": started}
 
 
-@app.get("/api/jobs/{jid}")
-def job_status(jid: int):
-    j = db.one("SELECT id, job, status, progress, error, started_at, finished_at FROM job_runs WHERE id=?", (jid,))
+@app.get("/api/c/{cid}/jobs/{jid}")
+def job_status(cid: int, jid: int):
+    j = db.one("SELECT id, job, status, progress, started_at, finished_at FROM job_runs WHERE id=? AND company_id=?", (jid, cid))
     if not j:
         raise HTTPException(404)
     return j
+
+
+@app.get("/c/{cid}/more", response_class=HTMLResponse)
+def more_page(request: Request, cid: int):
+    return render(request, "more.html", company=company_or_404(cid))
 
 
 # --------------------------------------------------------------------------- profile
@@ -365,13 +614,13 @@ async def upload(cid: int, file: UploadFile = File(...), label: str = Form("othe
 # --------------------------------------------------------------------------- feed
 @app.get("/c/{cid}/feed", response_class=HTMLResponse)
 def feed(request: Request, cid: int, category: str = "", competitor: str = "", days: int = 30, min_rel: float = 0.0,
-         polarity: str = "", verification: str = "", significant: str = "", impact: str = "", sort: str = "date", q: str = ""):
+         polarity: str = "", verification: str = "", significant: str = "", impact: str = "", sort: str = "score", q: str = "", about: str = ""):
     c = company_or_404(cid)
     sql = ("SELECT i.*, s.name AS source_name, k.name AS competitor FROM items i LEFT JOIN sources s ON s.id=i.source_id "
            "LEFT JOIN competitors k ON k.id=i.competitor_id WHERE i.company_id=? AND i.dup_of IS NULL "
-           "AND COALESCE(i.published_at, i.discovered_at) >= datetime('now', ?)")
-    params: list = [cid, f"-{int(days)} days"]
-    for col, val in (("i.category", category), ("i.polarity", polarity), ("i.verification", verification)):
+           "AND COALESCE(i.published_at, i.discovered_at) >= ?")
+    params: list = [cid, db.ago(int(days))]
+    for col, val in (("i.category", category), ("i.polarity", polarity), ("i.verification", verification), ("i.subject", about)):
         if val:
             sql += f" AND {col}=?"
             params.append(val)
@@ -389,12 +638,13 @@ def feed(request: Request, cid: int, category: str = "", competitor: str = "", d
     if q:
         sql += " AND (i.title LIKE ? OR i.snippet LIKE ?)"
         params += [f"%{q}%", f"%{q}%"]
-    sql += " ORDER BY " + ("i.score DESC" if sort == "score" else "COALESCE(i.published_at, i.discovered_at) DESC") + " LIMIT 300"
+    sql += " ORDER BY " + ("i.score DESC" if sort == "score" else "COALESCE(i.published_at, i.discovered_at) DESC") + " LIMIT 80"
     rows = db.q(sql, params)
     comps = db.q("SELECT id, name FROM competitors WHERE company_id=? AND status='approved' ORDER BY name", (cid,))
     f = dict(category=category, competitor=competitor, days=days, min_rel=min_rel, polarity=polarity, verification=verification,
-             significant=significant, impact=impact, sort=sort, q=q)
-    return render(request, "feed.html", company=c, rows=rows, comps=comps, f=f)
+             significant=significant, impact=impact, sort=sort, q=q, about=about)
+    votes = {x["item_id"]: x["value"] for x in db.q("SELECT item_id, value FROM feedback WHERE company_id=?", (cid,))}
+    return render(request, "feed.html", company=c, rows=rows, comps=comps, f=f, votes=votes)
 
 
 @app.get("/c/{cid}/items/{iid}", response_class=HTMLResponse)
@@ -405,7 +655,8 @@ def item_detail(request: Request, cid: int, iid: int):
     if not it:
         raise HTTPException(404)
     dups = db.q("SELECT id, title, publisher, url FROM items WHERE dup_of=?", (iid,))
-    return render(request, "item.html", company=c, it=it, a=db.loads(it["analysis"], {}), dups=dups)
+    vote = db.scalar("SELECT value FROM feedback WHERE company_id=? AND item_id=?", (cid, iid)) or 0
+    return render(request, "item.html", company=c, it=it, a=db.loads(it["analysis"], {}), dups=dups, vote=vote)
 
 
 # --------------------------------------------------------------------------- briefs
@@ -424,7 +675,7 @@ def brief_page(request: Request, cid: int, bid: int):
         raise HTTPException(404)
     acts = db.q("SELECT * FROM actions WHERE brief_id=? ORDER BY priority, id", (bid,))
     body = mdlib.markdown(b["markdown"], extensions=["tables"])
-    return render(request, "brief.html", company=c, b=b, body=body, acts=acts)
+    return render(request, "brief.html", company=c, b=b, d=db.loads(b["data"], {}), body=body, acts=acts)
 
 
 @app.get("/c/{cid}/briefs/{bid}/export.{fmt}")

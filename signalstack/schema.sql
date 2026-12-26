@@ -314,3 +314,52 @@ CREATE TABLE IF NOT EXISTS llm_cache (
     response      TEXT NOT NULL,
     created_at    TEXT NOT NULL
 );
+
+
+-- Useful / Not useful clicks. The ranking learns from them (ml/learn.py).
+CREATE TABLE IF NOT EXISTS feedback (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id    INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    item_id       INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+    value         INTEGER NOT NULL,                    -- 1 useful | -1 not useful
+    created_at    TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_feedback_item ON feedback(company_id, item_id);
+
+-- "Ask a question" history.
+CREATE TABLE IF NOT EXISTS questions (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id    INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    question      TEXT NOT NULL,
+    answer        TEXT NOT NULL,                       -- JSON: found, text, sources
+    answered_by   TEXT,
+    created_at    TEXT NOT NULL
+);
+
+-- Accuracy test: answers marked by a person for the frozen sample in evals/sample.json.
+CREATE TABLE IF NOT EXISTS labels (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    sample_id     TEXT NOT NULL,
+    subject       TEXT NOT NULL,                       -- own | competitor | market
+    important     INTEGER NOT NULL,
+    supported     INTEGER NOT NULL,                    -- 1 the note matches the source | 0 it does not | -1 no note to judge
+    created_at    TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_labels_sample ON labels(sample_id);
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    email         TEXT NOT NULL,
+    password      TEXT NOT NULL,                       -- scrypt hash with its own salt, never the password
+    created_at    TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+-- Counts expensive or sensitive actions (analyses, failed log-ins) so one visitor cannot overload a public site.
+CREATE TABLE IF NOT EXISTS usage_events (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    who           TEXT NOT NULL,
+    kind          TEXT NOT NULL,
+    created_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_usage ON usage_events(who, kind, created_at);

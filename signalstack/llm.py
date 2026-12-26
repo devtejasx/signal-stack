@@ -12,6 +12,7 @@ sources and are verified outside the model.
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
 import logging
@@ -38,6 +39,8 @@ class Provider:
 
 
 _lock = threading.Lock()
+# Longest wait for a busy free model before moving on. The one-click scan lowers it, so a visitor never waits for minutes.
+patience: contextvars.ContextVar[float] = contextvars.ContextVar("patience", default=60.0)
 _last_call: dict[str, float] = {}
 _disabled_until: dict[str, float] = {}
 _groq_available: list[str] | None = None
@@ -215,7 +218,8 @@ def chat(system: str, user: str, *, purpose: str = "", temperature: float = 0.2,
                                         "ok": 1, "latency_ms": ms, "created_at": db.now()})
                 label = _key(p)
                 if text.strip():
-                    db.execute("INSERT OR REPLACE INTO llm_cache(prompt_hash, provider, response, created_at) VALUES (?,?,?,?)",
+                    db.execute("INSERT INTO llm_cache(prompt_hash, provider, response, created_at) VALUES (?,?,?,?) ON CONFLICT (prompt_hash) "
+                               "DO UPDATE SET provider=excluded.provider, response=excluded.response, created_at=excluded.created_at",
                                (key, label, text, db.now()))
                     return text, label
                 break  # empty answer: try the next model
@@ -226,6 +230,8 @@ def chat(system: str, user: str, *, purpose: str = "", temperature: float = 0.2,
                 log.warning("LLM %s failed (%s): %s", _key(p), purpose, e)
                 if isinstance(e, ProviderError):
                     if e.kind == "rate_limited":
+                        if e.wait > patience.get() or (attempt and patience.get() < 60):
+                            break
                         time.sleep(min(60.0, e.wait + 1) * (1 + 0.5 * attempt))
                         continue
                     if e.kind == "skip_model":

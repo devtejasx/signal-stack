@@ -122,11 +122,11 @@ def domain_of(url: str) -> str:
 
 
 def normalise_website(url: str) -> str:
-    url = url.strip()
+    url = re.sub(r"^(https?)\s*:\s*/*", lambda m: m[1].lower() + "://", url.strip(), flags=re.I)
     if not url.startswith(("http://", "https://")):
-        url = "https://" + url
+        url = "https://" + url.lstrip("/")
     p = urlparse(url)
-    return f"{p.scheme}://{p.netloc}/"
+    return f"{p.scheme}://{p.netloc.lower().rstrip('.')}/"
 
 
 def parse_date(v) -> str | None:

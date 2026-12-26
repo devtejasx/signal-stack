@@ -10,6 +10,12 @@ Facts vs assumptions
 * An **assumption** is an inference (by the LLM or by heuristics) that could not be matched
   to fetched text. Assumptions are shown separately and are confirmed or corrected by the
   founder in the interview.
+
+A result for every company
+--------------------------
+The website is tried in several forms. If it cannot be read, Wikipedia, the built-in company list, news and app stores are
+used, and if nothing at all is known the industry is guessed from the name. ``profile["coverage"]`` records which of these
+worked, so the page can say plainly how much to trust the result.
 """
 from __future__ import annotations
 
@@ -17,10 +23,11 @@ import re
 from urllib.parse import urlparse
 
 from . import adapters, db, llm
+from .ml import company_kb, profile_builder
 from .fetch import fetcher
 from .jobs import JobContext
-from .textutil import (clean_ws, domain_of, find_countries, html_to_text, key_phrases, normalise_website,
-                       page_meta, tokens, truncate)
+from .ml.industries import INDUSTRIES
+from .textutil import clean_ws, domain_of, find_countries, html_to_text, page_meta, tokens, truncate
 
 KEY_PAGE_PATTERNS = [
     ("about", r"about|who-we-are|our-story|company|team"),
@@ -122,7 +129,55 @@ def _verify_fact(statement: str, page_text: str) -> float:
     return len(st & pt) / len(st)
 
 
-def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
+def structured_data(html: str) -> str:
+    """Description a site gives to search engines (schema.org JSON-LD)."""
+    out = []
+    for block in re.findall(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", html, re.S | re.I)[:5]:
+        out += re.findall(r'"(?:description|slogan)"\s*:\s*"((?:[^"\\]|\\.){20,600})"', block)
+    return "\n".join(clean_ws(x.replace('\\"', '"').replace("\\/", "/")) for x in out[:4])
+
+
+def _open_homepage(website: str, domain: str):
+    """Try the address as typed, then with/without www, then http. Robots rules and blocks are respected, never worked around."""
+    other = f"https://www.{domain}/" if "://www." not in website else f"https://{domain}/"
+    first = None
+    for url in dict.fromkeys([website, other, f"http://{domain}/"]):
+        r = fetcher().get(url, tries=1, timeout=12)
+        first = first or r
+        if r.ok or r.blocked:
+            return r, url if r.ok else website
+    return first, website
+
+
+def _plain_error(r) -> str:
+    if r.blocked == "robots":
+        return "it asks automated readers to stay out"
+    if r.blocked == "challenge" or r.status in (401, 403, 405, 429, 503):
+        return "it blocks automated visits"
+    if "No internet" in r.error or "ProxyError" in r.error:
+        return "there is no internet connection"
+    if "getaddrinfo" in r.error or "Name or service" in r.error or "nodename" in r.error:
+        return "this address does not exist"
+    if "Timeout" in r.error:
+        return "it did not answer in time"
+    return "it did not work when we tried"
+
+
+def _coverage(home_ok: bool, words: int, wiki, known, mentions, apps, error: str, app_text: bool = False) -> dict:
+    used = [label for label, ok in (("its website", home_ok), ("Wikipedia", wiki), ("our built-in company list", known),
+                                    ("recent news", mentions), ("app stores", apps)) if ok]
+    if home_ok and words >= 120:
+        level, note = "good", "We read the company's own website."
+    elif home_ok or wiki or known or app_text or len(mentions) >= 4:
+        level, note = "partial", ("The website shows very little text to us, so parts of this come from other sources." if home_ok else
+                                  f"We could not read the website because {error}. This comes from other public sources instead.")
+    else:
+        level, note = "low", (f"We could not read the website because {error}, and we found no public record of this company. "
+                              "Treat this as a first guess and correct it below.")
+    return {"level": level, "note": note, "used": used}
+
+
+def research_company(company_id: int, ctx: JobContext | None = None, quick: bool = False) -> dict:
     step = ctx.step if ctx else (lambda m: None)
     c = db.one("SELECT * FROM companies WHERE id=?", (company_id,))
     website, domain, name = c["website"], c["domain"], c["name"]
@@ -130,22 +185,30 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
     db.execute("DELETE FROM research_pages WHERE company_id=?", (company_id,))
     db.execute("DELETE FROM facts WHERE company_id=?", (company_id,))
 
-    step(f"Fetching homepage {website} (robots.txt checked)")
-    home = f.get(website)
+    step(f"Opening {domain}")
+    home, website = _open_homepage(website, domain)
+    home.error = home.error or ("" if home.ok else str(home.status))
     pages: list[dict] = []
     meta = {"title": "", "description": "", "keywords": "", "headings": [], "links": [], "feeds": []}
     if home.ok:
         meta = page_meta(home.text, home.final_url or website)
         text = html_to_text(home.text)
-        pages.append({"url": home.final_url or website, "kind": "homepage", "title": meta["title"], "text": text,
-                      "status": home.status})
+        if len(text) < 300:  # pages drawn by JavaScript often still describe themselves for search engines
+            text = "\n".join(x for x in (text, meta["title"], meta["description"], structured_data(home.text)) if x)
+        if profile_builder.is_junk(text):
+            step("The website showed a check or placeholder page instead of its content")
+            meta = {"title": "", "description": "", "keywords": "", "headings": [], "links": [], "feeds": []}
+        else:
+            pages.append({"url": home.final_url or website, "kind": "homepage", "title": meta["title"], "text": text,
+                          "status": home.status})
     else:
-        step(f"Homepage not readable: {home.error or home.status}")
+        step(f"Homepage not readable: {home.error or home.status}. Using other public sources")
+    known = company_kb.find(name, domain)
 
     key = _pick_key_pages(meta["links"], domain)
     step(f"Reading key pages: {', '.join(key) or 'none found'}")
-    for kind, url in list(key.items())[:8]:
-        r = f.get(url)
+    for kind, url in list(key.items())[:3 if quick else 8]:
+        r = f.get(url, tries=1, timeout=10)
         if r.ok:
             m = page_meta(r.text, url)
             pages.append({"url": url, "kind": kind, "title": m["title"], "text": html_to_text(r.text, 15000),
@@ -153,7 +216,7 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
             meta["feeds"] += m["feeds"]
 
     step("Reading sitemap to understand site structure")
-    sitemap = _sitemap_summary(website)
+    sitemap = _sitemap_summary(website) if home.ok and not quick else {"sitemaps": [], "url_count": 0, "sections": []}
 
     step("Looking up Wikipedia")
     wiki = adapters.wikipedia_lookup(name, domain)
@@ -185,9 +248,17 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
                     name_l.replace(" ", "") in (a.get("trackName", "").lower().replace(" ", "")):
                 apps.append({"store": "apple", "app_id": a["trackId"], "name": a.get("trackName"), "country": cc,
                              "url": a.get("trackViewUrl"), "rating": a.get("averageUserRating"),
-                             "rating_count": a.get("userRatingCount"), "seller": a.get("sellerName")})
+                             "rating_count": a.get("userRatingCount"), "seller": a.get("sellerName"), "genre": a.get("primaryGenreName"),
+                             "official": domain in seller_url, "about": clean_ws(a.get("description") or "")[:1500]})
         if apps:
             break
+    apps.sort(key=lambda a: (not a["official"], -(a["rating_count"] or 0)))
+    # The description of the company's own app says what it does, also when its website does not let us in.
+    app_text = next((f"{a['name']}. {a['genre']}. {a['about']}" for a in apps if a["official"] and len(a["about"]) > 80), "")
+    if app_text:
+        pages.append({"url": apps[0]["url"], "kind": "app store", "title": apps[0]["name"], "text": app_text, "status": 200})
+    for a in apps:
+        a.pop("about")
 
     social = {}
     for text, href in meta["links"]:
@@ -206,20 +277,22 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
 
     # ---------------------------------------------------------------- synthesis
     corpus = "\n\n".join(p["text"] for p in pages)
-    countries = find_countries(corpus)
-    name_toks = set(re.findall(r"[a-z]+", (name + " " + domain.split(".")[0]).lower()))
-    meta_kw = [k.strip().lower() for k in (meta["keywords"] or "").split(",") if 2 <= len(k.split()) <= 4]
-    raw = key_phrases([p["text"] for p in pages if p["kind"] != "news"] + [meta["description"]], 40)
-    # Prefer multi-word phrases and drop anything that is just the company's own name.
-    phrases = [k for k in meta_kw + sorted(raw, key=lambda k: -len(k.split()))
-               if not set(k.split()) <= name_toks and not (set(k.split()) & name_toks and len(k.split()) == 1)]
-    phrases = list(dict.fromkeys(phrases))[:30]
+    countries = _rank_countries(corpus, domain, find_countries(corpus))
     evidence = "\n\n".join(f"[{p['url']}] ({p['kind']})\n{truncate(p['text'], 2600 if p['kind'] == 'homepage' else 1500)}"
                            for p in pages)
     step(f"Synthesising profile with {llm.active_provider_label()}")
-    data, used = llm.chat_json(PROFILE_SYSTEM, PROFILE_PROMPT.format(name=name, website=website, evidence=evidence[:16000]),
+    data, used = (None, "built-in ML") if not evidence else llm.chat_json(PROFILE_SYSTEM, PROFILE_PROMPT.format(name=name, website=website, evidence=evidence[:16000]),
                                purpose="research_profile", max_tokens=4000)
-    profile = _rule_profile(name, website, domain, meta, pages, phrases, countries)
+    own = [p["text"] for p in pages if p["kind"] not in ("news", "wikipedia")]
+    if not own and mentions:  # nothing of its own to read: what the press writes about it still tells the kind of business
+        own = [" ".join(f"{m['title']}. {m['snippet'][:200]}" for m in mentions[:8])]
+    nav = [t for t, href in meta["links"][:80] if domain_of(href).endswith(domain) and t]
+    profile = profile_builder.build(name, website, domain, title=meta["title"], description=meta["description"], headings=meta["headings"],
+                                    nav=nav, texts=own, countries=countries, known=known, extra_about=wiki["extract"] if wiki else "")
+    if not isinstance(data, dict):
+        used = "built-in ML"
+    profile["coverage"] = _coverage(bool(home.ok and pages and pages[0]["kind"] == "homepage"), sum(len(t.split()) for t in own),
+                                    wiki, known, mentions, apps, _plain_error(home), bool(app_text))
     if isinstance(data, dict):
         for k in ("summary", "industry", "business_model"):
             if data.get(k):
@@ -285,8 +358,11 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
             if isinstance(a, dict) and a.get("statement"):
                 fact_rows.append(("assumption", "inference", a["statement"], None, a.get("basis") or "model inference"))
     else:
-        fact_rows.append(("assumption", "industry", f"Industry inferred from site vocabulary: {', '.join(phrases[:6])}", None,
-                          "keyword frequency on fetched pages (no LLM available)"))
+        opts = " or ".join(f"{INDUSTRIES[k]['label']} ({q:.0%})" for k, q in profile["industry_options"][:2])
+        fact_rows.append(("assumption", "industry", f"Industry: most likely {opts}", None, "our own machine-learning model, from the text we read"))
+        fact_rows.append(("assumption", "business_model", f"Business model: {profile['business_model']}", None, "our own machine-learning model"))
+    if known:
+        fact_rows.append(("fact", "background", known["about"], "https://www.dbpedia.org/", "built-in company list (DBpedia/Wikipedia)"))
     seen_st: list[str] = []
     for kind, field, st, url, ver in fact_rows:
         from rapidfuzz import fuzz
@@ -303,25 +379,21 @@ def research_company(company_id: int, ctx: JobContext | None = None) -> dict:
     return profile
 
 
-def _rule_profile(name, website, domain, meta, pages, phrases, countries) -> dict:
-    """Deterministic profile used when no LLM is reachable (and as the base the LLM refines)."""
-    desc = meta.get("description") or ""
-    headings = meta.get("headings", [])
-    return {
-        "name": name, "website": website, "domain": domain,
-        "summary": desc or (headings[0] if headings else f"{name} ({domain})"),
-        "industry": ", ".join(phrases[:3]),
-        "business_model": "unknown - confirm in interview",
-        "offerings": [h for h in headings if 3 < len(h.split()) < 12][:8],
-        "customer_segments": [],
-        "geographies": countries[:10],
-        "value_props": [h for h in headings if any(w in h.lower() for w in ("best", "trusted", "#1", "expert", "free", "personal"))][:5],
-        "revenue_streams": [],
-        "category_keywords": phrases[:10],
-        "customer_problem_queries": [f"{p} problems" for p in phrases[:4]],
-        "market_topics": [f"{p} market" for p in phrases[:4]],
-        "regulatory_topics": [f"{p} regulation" for p in phrases[:2]],
-        "competitor_candidates": [],
-        "publications": [],
-        "intelligence": {},
-    }
+_TLD = {"in": "India", "uk": "UK", "de": "Germany", "fr": "France", "au": "Australia", "ca": "Canada", "sg": "Singapore", "ae": "UAE",
+        "nl": "Netherlands", "it": "Italy", "es": "Spain", "jp": "Japan", "ie": "Ireland", "se": "Sweden", "ch": "Switzerland", "br": "Brazil",
+        "us": "USA", "nz": "New Zealand", "id": "Indonesia", "my": "Malaysia", "pk": "Pakistan", "bd": "Bangladesh", "ng": "Nigeria", "ke": "Kenya"}
+_HINT = {"India": r"₹|\bRs\.? ?\d|\bINR\b|\+91|\bCIN\b|Bengaluru|Bangalore|Mumbai|New Delhi|Gurugram|Hyderabad|Chennai|Pune", "UK": r"£|\+44|London",
+         "USA": r"\+1[ (-]\d{3}|San Francisco|New York|, (CA|NY|TX|WA) \d{5}", "EU": r"€"}
+
+
+def _rank_countries(text: str, domain: str, found: list[str]) -> list[str]:
+    """Most likely home country first: web address ending, then currency, phone code and city names, then how often it is named."""
+    score = {c: min(len(re.findall(rf"(?<![A-Za-z]){re.escape(c)}(?![A-Za-z])", text)), 10) for c in found}
+    tld = _TLD.get(domain.rsplit(".", 1)[-1])
+    if tld:
+        score[tld] = score.get(tld, 0) + 20
+    for c, rx in _HINT.items():
+        n = len(re.findall(rx, text))
+        if n and c != "EU":
+            score[c] = score.get(c, 0) + min(n, 5) * 3
+    return sorted(score, key=lambda c: -score[c])

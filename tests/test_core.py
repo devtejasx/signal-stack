@@ -4,9 +4,6 @@ import os
 import tempfile
 from pathlib import Path
 
-os.environ["SIGNALSTACK_DB"] = str(Path(tempfile.mkdtemp()) / "t.db")
-os.environ["LLM_PROVIDER"] = "none"
-os.environ["ENABLE_SCHEDULER"] = "0"
 
 from signalstack import analysis, brief, db, internal, llm, textutil  # noqa: E402
 from signalstack.adapters import _unwrap_bing, parse_feed  # noqa: E402

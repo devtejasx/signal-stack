@@ -1,43 +1,32 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Signal Stack{% endblock %}{% if company %} · {{ company.name }}{% endif %}</title>
-<link rel="stylesheet" href="/static/style.css"><script src="/static/app.js" defer></script></head>
-<body {% if running %}data-reload-on-done{% endif %}>
-<div class="layout">
-<aside class="side">
-  <div class="logo">◆ Signal Stack</div>
-  <div class="sub">Company intelligence &amp; executive briefing</div>
-  <a href="/" class="{{ 'on' if request.url.path == '/' }}">All companies</a>
-  {% if company %}
-  <div class="sect">{{ company.name }}</div>
-  {% set path = request.url.path %}
-  {% set base = '/c/' ~ company.id %}
-  <a href="{{ base }}" class="{{ 'on' if path == base }}">Overview</a>
-  <a href="{{ base }}/profile" class="{{ 'on' if '/profile' in path }}">Intelligence Profile</a>
-  <a href="{{ base }}/interview" class="{{ 'on' if '/interview' in path }}">AI Interview</a>
-  <a href="{{ base }}/stack" class="{{ 'on' if '/stack' in path }}">Signal Stack</a>
-  <a href="{{ base }}/sources" class="{{ 'on' if '/sources' in path }}">Source Manager</a>
-  <a href="{{ base }}/feed" class="{{ 'on' if '/feed' in path or '/items' in path }}">Intelligence Feed</a>
-  <a href="{{ base }}/briefs" class="{{ 'on' if '/briefs' in path }}">Monday Brief</a>
-  <a href="{{ base }}/audits" class="{{ 'on' if '/audits' in path }}">Source-Health Audits</a>
-  <a href="{{ base }}/runs" class="{{ 'on' if '/runs' in path }}">Runs &amp; Failures</a>
-  <a href="{{ base }}/settings" class="{{ 'on' if '/settings' in path }}">Settings</a>
-  {% endif %}
-  {% if companies %}
-  <div class="sect">Switch company</div>
-  <select onchange="location='/c/'+this.value">{% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if company and c.id == company.id }}>{{ c.name }}</option>{% endfor %}</select>
-  {% endif %}
-  <div class="sect">System</div>
-  <div class="tiny" style="padding:0 10px">AI: {{ llm_label }}<br>Scheduler: {{ 'running' if scheduler_on else 'off' }}</div>
-</aside>
-<main class="main">
-  {% for f in recent_failures %}
-  <div class="banner bad"><b>Failed {{ f.job.replace('_',' ') }} run</b> ({{ f.status }}, {{ f.started_at|dt }} UTC): {{ (f.error or '')|trunc(220) }} — <a href="/c/{{ company.id }}/runs">see Runs &amp; Failures</a></div>
-  {% endfor %}
-  {% for j in running %}
-  <div class="banner info" data-job="{{ j.id }}"><b>{{ j.job.replace('_',' ')|title }}</b> <span class="s chip running">running</span> <span class="p">{{ j.progress or '' }}</span></div>
-  {% endfor %}
+<title>{% block title %}{% if company %}{{ company.name }} · {% endif %}Signal Stack{% endblock %}</title>
+<meta name="description" content="Type a company and its website. Signal Stack reads the news, follows its competitors and tells you what matters, with a link to every source.">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css?v=2"><script src="/static/app.js?v=2" defer></script></head>
+<body>
+
+<header class="top"><div class="wrap{{ ' in' if company }}">
+  <a class="logo" href="/"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect class="b" x="2" y="13" width="5" height="9" rx="1.5"/><rect class="b" x="9.5" y="8" width="5" height="14" rx="1.5"/><rect class="m" x="17" y="2" width="5" height="20" rx="1.5"/></svg><span>Signal Stack</span></a>
+  {% if company and companies|length > 1 %}
+  <label class="sr" for="switch">Switch company</label>
+  <select id="switch" onchange="location='/c/'+this.value">{% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if c.id == company.id }}>{{ c.name }}{{ ' (demo)' if not c.owner and ONLINE }}</option>{% endfor %}</select>{% endif %}
+  <div class="right">{% if company %}<a class="btn sm ghost" href="/#start">+ New</a>{% endif %}
+  {% if visitor.signed_in %}<form method="post" action="/logout" class="inline"><button class="btn sm ghost" title="{{ visitor.email }}">Log out</button></form>
+  {% else %}<a class="btn sm ghost" href="/account?next={{ request.url.path }}">Log in</a>{% endif %}</div>
+</div></header>
+{% if company and not hide_tabs %}{% set path = request.url.path %}{% set base = '/c/' ~ company.id %}
+<nav class="tabs" aria-label="{{ company.name }}"><div class="wrap">
+{% for url, label, on in [(base, 'Summary', path == base), (base ~ '/feed', 'News', '/feed' in path or '/items' in path), (base ~ '/stack', 'Competitors', '/stack' in path),
+  (base ~ '/changes', 'What changed', '/changes' in path), (base ~ '/ask', 'Ask', '/ask' in path), (base ~ '/briefs', 'Report', '/briefs' in path),
+  (base ~ '/profile', 'Company details', '/profile' in path or '/interview' in path), (base ~ '/more', 'More', '/more' in path or '/sources' in path or '/audits' in path or '/runs' in path or '/settings' in path)] %}
+<a href="{{ url }}" {% if on %}class="on" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</div></nav>{% endif %}
+<main class="main"><div class="wrap">
+  {% for f in recent_failures if can_change %}<div class="note bad small">The last “{{ {'monitor':'news check','weekly_brief':'weekly report','manual_brief':'report','monthly_audit':'source check','discovery':'source search','scan':'scan','research':'website reading'}.get(f.job, f.job.replace('_',' ')) }}” {{ 'was missed' if f.status == 'missed' else 'did not finish' }}. <a href="/c/{{ company.id }}/runs">See what happened</a></div>{% endfor %}
+  {% for j in running %}<div class="note" data-job="{{ j.id }}" data-company="{{ company.id }}"><b>Working on it…</b> <span class="p muted">{{ j.progress or '' }}</span></div>{% endfor %}
   {% block content %}{% endblock %}
-</main></div>
-<div class="spinner" id="spinner"><div>Working…</div></div>
+</div></main>
+<footer class="foot"><div class="wrap tiny row between"><span>Signal Stack reads public pages and always links its sources.</span><a href="/accuracy">How accurate is it?</a></div></footer>
+<div class="spinner" id="spinner" role="status"><div>Working…</div></div>
 </body></html>

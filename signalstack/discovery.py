@@ -21,9 +21,14 @@ import json
 import re
 from urllib.parse import quote_plus, urlparse
 
+from concurrent.futures import ThreadPoolExecutor
+
 from . import adapters, config, db, llm
 from .fetch import fetcher
 from .jobs import JobContext
+from .ml import company_kb, industry, profile_builder
+from .ml.embed import similarity
+from .ml.industries import APP_SEARCH
 from .profile import get_profile, interest_document, profile_summary_for_prompt
 from .textutil import (COUNTRIES, age_days, clean_ws, domain_of, html_to_text, page_meta, sim_to_reference, tokens,
                        truncate)
@@ -132,11 +137,41 @@ def _llm_judge(company_id: int, p: dict, cands: list[dict]) -> dict[str, dict]:
     return verdicts
 
 
-def _homepage(url: str) -> tuple[str, dict, str]:
-    r = fetcher().get(url)
-    if not r.ok:
-        return "", {}, r.error or f"HTTP {r.status}"
-    return html_to_text(r.text, 20000), page_meta(r.text, r.final_url or url), ""
+def _homepage(domain: str, timeout: float = 12) -> tuple[str, str, dict, str]:
+    """-> (address that worked, text, meta, error); tries with and without www."""
+    first = ""
+    for url in ([f"https://{domain}/"] if domain.startswith("www.") else [f"https://{domain}/", f"https://www.{domain}/"]):
+        r = fetcher().get(url, tries=1, timeout=timeout)
+        if r.ok:
+            text, meta = html_to_text(r.text, 20000), page_meta(r.text, r.final_url or url)
+            if len(text) >= 200:
+                return url, text, meta, ""
+            first = first or "too little text"
+        else:
+            first = first or r.error or f"HTTP {r.status}"
+            if "getaddrinfo" in r.error or "Timeout" in r.error:
+                break
+    return f"https://{domain}/", "", {}, first
+
+
+_NOT_RIVALS = ("google.com", "apple.com", "facebook.com", "instagram.com", "meta.com", "microsoft.com", "whatsapp.com", "youtube.com")
+
+
+def _same_business(company_id: int, p: dict, c: dict) -> tuple[bool, str]:
+    """Our own models' opinion, used when no language model answers: does this website describe the same kind of business?"""
+    mine = " ".join([p.get("summary") or "", ", ".join(p.get("offerings", [])[:6]), ", ".join(p.get("category_keywords", [])[:6])])
+    m = c.get("meta") or {}
+    theirs = profile_builder.describe(m.get("title", ""), m.get("description", ""), m.get("headings", []), c.get("homepage_text", ""))
+    meaning = float(similarity([mine], [theirs])[0, 0])
+    kinds = [k for k, q in industry.predict([theirs])[0][:2] if q >= 0.15]
+    own = [k for k, _ in p.get("industry_options", [])[:2]] or [k for k, _ in industry.predict([mine])[0][:2]]
+    same = bool(set(kinds) & set(own))
+    c["meaning"] = meaning
+    if p.get("coverage", {}).get("level") == "low":
+        return False, "We know too little about your company to be sure"
+    ok = (same and meaning >= 0.45) or meaning >= 0.68
+    return ok, (f"Same kind of business ({industry.label(next(iter(set(kinds) & set(own)), kinds[0] if kinds else own[0]))}); "
+                f"its website is {meaning:.0%} similar in meaning")
 
 
 def _resolve_domain(name: str) -> str:
@@ -146,9 +181,11 @@ def _resolve_domain(name: str) -> str:
     if len(slug) < 3 or len(slug) > 30 or len(name.split()) > 4:  # sentences, not company names
         return ""
     name_toks = [t for t in re.findall(r"[a-z0-9]+", name.lower()) if len(t) > 1]
-    for tld in (".com", ".in", ".co", ".io", ".co.in"):
+    tlds = (".com", ".in", ".co", ".io", ".co.in", ".ai")
+    with ThreadPoolExecutor(len(tlds)) as pool:  # different websites, so all can be tried at once
+        tried = list(pool.map(lambda t: fetcher().get(f"https://{slug + t}/", tries=1, timeout=8), tlds))
+    for tld, r in zip(tlds, tried):
         dom = slug + tld
-        r = fetcher().get(f"https://{dom}/")
         if not r.ok:
             continue
         m = page_meta(r.text, r.final_url or f"https://{dom}/")
@@ -158,10 +195,13 @@ def _resolve_domain(name: str) -> str:
             continue
         if all(t in label.replace(" ", "") or t in label for t in name_toks):
             return final
+    # A site that exists but does not let us read it (login wall, bot check): accept the exact <name>.com.
+    if tried[0].status in (401, 403, 405, 429) or tried[0].blocked:
+        return slug + ".com"
     # Wikipedia: the article's external links usually include the official site.
     try:
         r = fetcher().get("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=3&srsearch="
-                          + quote_plus(name), check_robots=False)
+                          + quote_plus(name), check_robots=False, tries=1, timeout=8)
         hits = json.loads(r.text).get("query", {}).get("search", []) if r.ok else []
         for h in hits:
             if not all(t in h["title"].lower() for t in name_toks[:2]):
@@ -191,7 +231,7 @@ def _shared_terms(a: str, b: str, n: int = 6) -> list[str]:
     return [t for t, _ in ca.most_common(n)]
 
 
-def discover_competitors(company_id: int, step) -> list[dict]:
+def discover_competitors(company_id: int, step, quick: bool = False) -> list[dict]:
     p = get_profile(company_id)
     company = db.one("SELECT * FROM companies WHERE id=?", (company_id,))
     own_pages = db.q("SELECT text FROM research_pages WHERE company_id=? AND kind NOT IN ('news','wikipedia')", (company_id,))
@@ -226,10 +266,44 @@ def discover_competitors(company_id: int, step) -> list[dict]:
     for name in (p.get("founder_named") or {}).get("competitors", []):
         add(name, "", "Named by the founder in the interview", "founder")
 
+    # Look-alikes from the built-in company list: works offline and without a language model.
+    text = f"{p.get('summary', '')} {', '.join(p.get('offerings', [])[:6])} {', '.join(p.get('category_keywords', [])[:4])}"
+    ranked = [(k, q) for k, q in p.get("industry_options", [])] or industry.predict([text])[0][:3]
+    for a in company_kb.look_alikes(text, ranked, p.get("geographies", []), 8 if quick else 12,
+                                    {company["domain"], company_kb.norm(company["name"])}):
+        add(a["name"], a["domain"], f"{a['about']}", "company list", "direct")
+        c0 = candidates.get(a["domain"])
+        if c0 is not None:
+            c0["list_similarity"] = a["similarity"]
+
+    # Apps next to ours in the App Store. Each one names its own website, so nothing has to be guessed.
+    apps = p.get("apps") or []
+    if apps:
+        step("Looking for similar apps")
+        genre, cc = apps[0].get("genre"), apps[0].get("country") or "in"
+        top = (ranked[0][0] if ranked else "")
+        own_words = [x.lower().replace("-", " ") for x in p.get("offerings", [])[:3] if company["name"].lower() not in x.lower()]
+        queries = [*(APP_SEARCH.get(top) or own_words)[:1 if quick else 2], company["name"]]
+        found: dict[str, dict] = {}
+        for query in queries:
+            for a in adapters.itunes_search(query, cc, 15):
+                dom = domain_of(a.get("sellerUrl") or "")
+                if a.get("sellerName") and a["sellerName"] == (apps[0].get("seller") if apps[0].get("official") else None):
+                    continue  # another app by the same company
+                if dom and dom != company["domain"] and (a.get("userRatingCount") or 0) >= 300 and not dom.endswith(_NOT_RIVALS) and \
+                        (a.get("primaryGenreName") == genre or query != company["name"]):
+                    if company_kb.norm(company["name"]) not in company_kb.norm(f"{a.get('sellerName')} {a.get('trackName')}"):
+                        found.setdefault(dom, a)
+        for dom, a in sorted(found.items(), key=lambda kv: -(kv[1].get("userRatingCount") or 0))[:8 if quick else 12]:
+            add(profile_builder.brand_name(a["trackName"], dom), dom,
+                f"Its app is found next to {company['name']}'s in the App Store.", "app store", "direct", a.get("trackViewUrl"))
+            if dom in candidates:
+                candidates[dom]["app_text"] = f"{a['trackName']}. {a.get('primaryGenreName')}. {clean_ws(a.get('description') or '')[:900]}"
+
     # Competitors mentioned in category news (grounded in headlines).
     step("Mining category news for competitor mentions")
     headlines = []
-    for kw in (p.get("category_keywords") or [])[:3]:
+    for kw in (p.get("category_keywords") or [])[:1 if quick else 3]:
         res = adapters.bing_news({"query": kw, "type": "bing_news"})
         headlines += res.records[:12]
     if headlines:
@@ -262,9 +336,14 @@ def discover_competitors(company_id: int, step) -> list[dict]:
     # Resolve + verify.
     step(f"Verifying {len(candidates)} competitor candidates against their live websites")
     verified, fetched = [], []
-    ordered_cands = sorted(candidates.values(), key=lambda c: ("founder" not in c["via"], len(c["via"]) * -1))[:20]
+    if quick:  # guessing the website of a name seen in a headline is slow; the deeper search does it
+        candidates = {k: c for k, c in candidates.items() if c["domain"] or "founder" in c["via"]}
+    ordered_cands = sorted(candidates.values(), key=lambda c: ("founder" not in c["via"], "app store" not in c["via"], len(c["via"]) * -1))[:12 if quick else 20]
     # Names without a domain (usually from the founder): ask the model for the official site, then verify it live.
     lookups = _llm_domains(company_id, p, [c["name"] for c in ordered_cands if not c["domain"]])
+    with ThreadPoolExecutor(8) as pool:  # every candidate is another website, so they can be read side by side
+        doms = list(dict.fromkeys(c["domain"] for c in ordered_cands if c["domain"]))
+        homes = dict(zip(doms, pool.map(lambda d: _homepage(d, 7 if quick else 12), doms)))
     substitutes = []
     for cand in ordered_cands:
         info = lookups.get(cand["name"].strip().lower()) or {}
@@ -281,11 +360,10 @@ def discover_competitors(company_id: int, step) -> list[dict]:
             verified.append(cand)
             continue
         cand["domain"] = domain
-        url = f"https://{domain}/"
-        text, meta, err = _homepage(url)
-        if (err or len(text) < 200) and not domain.startswith("www."):
-            url = f"https://www.{domain}/"
-            text, meta, err = _homepage(url)
+        url, text, meta, err = homes.get(domain) or _homepage(domain)
+        if (err or len(text) < 200) and cand.get("app_text"):  # its own app description says what it does
+            text, meta, err = cand["app_text"] + " " * 200, {"title": cand["name"], "description": ""}, ""
+            cand["founder_unreadable"] = True
         if err or len(text) < 200:
             reachable = bool(err) and re.search(r"HTTP 40[13]|challenge|robots", err or "", re.I)
             if "founder" in cand["via"] and reachable:
@@ -293,6 +371,12 @@ def discover_competitors(company_id: int, step) -> list[dict]:
                 cand.update(status="approved", website=url, similarity=None, founder_unreadable=True,
                             reason=f"Named by the founder. Its homepage refuses automated reading ({err}); it exists, so it is "
                                    "monitored through news and app reviews instead of page-change tracking.")
+            elif cand.get("list_similarity", 0) >= 0.6 and reachable:
+                cand.update(status="approved", website=url, similarity=None, founder_unreadable=True,
+                            reason=f"{cand['why']} Its website does not let us read it, so we follow it through news and app reviews.")
+            elif cand.get("list_similarity", 0) >= 0.5 and not reachable:
+                cand.update(status="discovered", website=url, reason=f"{cand['why']} It is in our built-in company list and looks similar, but we could "
+                                                                     "not open its website to check.")
             else:
                 cand.update(status="rejected", website=url, reason=f"Homepage not readable ({err or 'too little text'})")
             verified.append(cand)
@@ -330,8 +414,10 @@ def discover_competitors(company_id: int, step) -> list[dict]:
             else:
                 c["status"] = "discovered"  # adjacent or over the cap: the founder decides in the Source Manager
             c["reason"] = f"{v['why'].rstrip('.')}. [homepage check: {v['verdict']}] {evidence}"
-        else:  # no LLM available: lexical similarity alone decides
-            if ("founder" in c["via"] or strong) and approved < 10:
+        else:  # no language model: our own models decide
+            same, how = _same_business(company_id, p, c)
+            evidence = f"{how}. {evidence}"
+            if ("founder" in c["via"] or same or (strong and c.get("meaning", 0) >= 0.4 and p.get("coverage", {}).get("level") != "low")) and approved < (6 if quick else 10):
                 c["status"] = "approved"
                 approved += 1
             else:
@@ -346,6 +432,13 @@ def discover_competitors(company_id: int, step) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- probing
+def _safe_probe(company_id: int, cand: dict, ref_doc: str, keywords: set[str]) -> dict:
+    try:
+        return _probe(company_id, cand, ref_doc, keywords)
+    except Exception as e:  # noqa: BLE001 - one broken source must not stop the scan
+        return {"status": "error", "error": f"{type(e).__name__}: {e}"[:200], "records": 0, "newest_age_days": None, "sample": []}
+
+
 def _probe(company_id: int, cand: dict, ref_doc: str, keywords: set[str]) -> dict:
     src = {"id": -1, "type": cand["type"], "url": cand.get("url"), "query": cand.get("query"),
            "params": json.dumps(cand.get("params") or {}), "name": cand["name"]}
@@ -399,7 +492,7 @@ def _reason(cand: dict, probe: dict) -> str:
 
 
 # --------------------------------------------------------------------------- candidate generation
-def _candidates(company_id: int, comps: list[dict], step) -> list[dict]:
+def _candidates(company_id: int, comps: list[dict], step, quick: bool = False) -> list[dict]:
     p = get_profile(company_id)
     company = db.one("SELECT * FROM companies WHERE id=?", (company_id,))
     name = company["name"]
@@ -409,8 +502,11 @@ def _candidates(company_id: int, comps: list[dict], step) -> list[dict]:
         kw.setdefault("params", {})
         cands.append(kw)
 
+    add(category="market", type="bing_news", name=f"News about {name}", query=f'"{name}"' + ("" if len(name) > 5 else f" {(p.get('category_keywords') or [''])[0]}"),
+        why=f"What the press writes about {name} itself", specific_hint=0.8)
+
     # ---------------- competitors
-    for c in [c for c in comps if c["status"] == "approved"]:
+    for c in [c for c in comps if c["status"] == "approved"][:5 if quick else None]:
         add(category="competitors", type="bing_news", name=f"{c['name']} — news", query=f'"{c["name"]}"',
             competitor=c, why=f"Tracks launches, pricing, partnerships, funding, hiring and expansion news for {c['name']} "
                               f"({c.get('kind', 'direct')} competitor: {truncate(c.get('why') or '', 140)})", specific_hint=0.75)
@@ -424,7 +520,7 @@ def _candidates(company_id: int, comps: list[dict], step) -> list[dict]:
             why=f"Detects changes to {c['name']}'s {'pricing/plans' if pricing else 'positioning, offers and messaging'} on its own site (primary source)")
         blog = next((h for t, h in links if domain_of(h).endswith(c["domain"].replace("www.", "")) and
                      re.search(r"/(blog|news|press|insights|updates)/?$", urlparse(h).path, re.I)), None)
-        if blog:
+        if blog and not quick:
             add(category="competitors", type="site_updates", name=f"{c['name']} — blog/news", url=blog, competitor=c,
                 specific_hint=0.8, why=f"New posts on {c['name']}'s own blog/newsroom reveal product launches and positioning shifts")
 
@@ -436,8 +532,8 @@ def _candidates(company_id: int, comps: list[dict], step) -> list[dict]:
             why=f"Actual customer language about {name}'s own app (ratings, complaints, requests)", specific_hint=0.9)
     step("Looking for competitor apps (customer reviews of alternatives)")
     napps = 0
-    for c in [c for c in comps if c["status"] == "approved"][:6]:
-        if napps >= 3:
+    for c in [c for c in comps if c["status"] == "approved"][:3 if quick else 6]:
+        if napps >= (2 if quick else 3):
             break
         for cc in ("in", "us"):
             hits = adapters.itunes_search(c["name"], cc, 4)
@@ -455,9 +551,17 @@ def _candidates(company_id: int, comps: list[dict], step) -> list[dict]:
                 break
 
     # ---------------- customers: where problems are discussed
-    for qtext in (p.get("customer_problem_queries") or [])[:4]:
+    for qtext in (p.get("customer_problem_queries") or [])[:2 if quick else 4]:
         add(category="customers", type="bing_news", name=f"Customer problem: {qtext}", query=qtext,
             why=f"Public reporting/discussion of the problem customers have before choosing {name} ('{qtext}')")
+    if quick:  # the one-click scan stops at the sources that answer fast; "Deep scan" adds the rest
+        for t in (p.get("market_topics") or [])[:3]:
+            add(category="market", type="bing_news", name=f"Market: {t}", query=t, why=f"A development that can change demand or costs for {name}: '{t}'")
+        for t in (p.get("regulatory_topics") or [])[:2]:
+            add(category="market", type="bing_news", name=f"Regulation: {t}", query=t, credibility=0.75, why=f"A rule that can affect {name}: '{t}'")
+        add(category="internal", type="upload", name="Your own files", url=None, internal=True,
+            why="Upload sales notes, support chats or a CRM export to include what your own customers say")
+        return cands
     # Stack Exchange communities with real hits for this company's problem queries.
     step("Testing Q&A communities for real customer questions")
     se_queries = [q for q in (p.get("category_keywords") or [])[:3]]
@@ -567,13 +671,13 @@ def _source_key(c: dict) -> str:
     return f"{c['type']}|{(c.get('url') or '').lower()}|{(c.get('query') or '').lower()}|{json.dumps(c.get('params') or {}, sort_keys=True)}"
 
 
-def build_signal_stack(company_id: int, ctx: JobContext | None = None, origin: str = "discovery") -> dict:
+def build_signal_stack(company_id: int, ctx: JobContext | None = None, origin: str = "discovery", quick: bool = False) -> dict:
     step = ctx.step if ctx else (lambda m: None)
     company = db.one("SELECT * FROM companies WHERE id=?", (company_id,))
     p = get_profile(company_id)
 
     step("Discovering and verifying competitors")
-    comps = discover_competitors(company_id, step)
+    comps = discover_competitors(company_id, step, quick)
     existing_comp = {(r["domain"] or r["name"].lower()): r for r in db.q("SELECT * FROM competitors WHERE company_id=?", (company_id,))}
     for c in comps:
         key = c.get("domain") or c["name"].lower()
@@ -607,15 +711,16 @@ def build_signal_stack(company_id: int, ctx: JobContext | None = None, origin: s
 
     ref_doc = interest_document(company_id, p)
     keywords = set(tokens(" ".join(p.get("category_keywords", []) + p.get("offerings", [])[:5] + p.get("geographies", []))))
-    cands = _candidates(company_id, comps, step)
+    cands = _candidates(company_id, comps, step, quick)
     existing = {(_source_key({"type": s["type"], "url": s["url"], "query": s["query"], "params": db.loads(s["params"], {})})): s
                 for s in db.q("SELECT * FROM sources WHERE company_id=?", (company_id,))}
     added, approved = 0, 0
     step(f"Probing {len(cands)} candidate sources (fetching each once to score specificity, recency, credibility)")
-    for i, c in enumerate(cands, 1):
-        key = _source_key(c)
-        if key in existing:
-            continue
+    todo = [c for c in cands if _source_key(c) not in existing]
+    with ThreadPoolExecutor(8) as pool:  # different websites side by side; the fetcher still spaces out visits to the same one
+        probes = dict(zip(map(id, todo), pool.map(lambda c: None if c.get("internal") or c.get("blocked") else
+                                                  _safe_probe(company_id, c, ref_doc, keywords), todo)))
+    for i, c in enumerate(todo, 1):
         if c.get("internal"):
             probe, spec, rec, cred, overall, status = {"status": "internal"}, 1.0, 1.0, 0.8, 0.9, "approved"
         elif c.get("blocked"):
@@ -623,8 +728,8 @@ def build_signal_stack(company_id: int, ctx: JobContext | None = None, origin: s
                                                              "Policy). Enable with free official API credentials."}
             spec, rec, cred, overall, status = 0.8, 0.0, credibility_for("reddit"), 0.0, "blocked"
         else:
-            step(f"[{i}/{len(cands)}] probing {c['name']}")
-            probe = _probe(company_id, c, ref_doc, keywords)
+            step(f"[{i}/{len(todo)}] checked {c['name']}")
+            probe = probes[id(c)]
             spec, rec, cred, overall = _scores(c, probe)
             if probe.get("status") in ("robots_blocked", "challenge"):
                 status = "blocked"

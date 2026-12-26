@@ -1,22 +1,23 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Signal Stack</h1>
-<p class="muted">Enter a company name and website. The system researches the business, interviews the founder, builds a justified
-Signal Stack across Customers, Competitors, Market and Internal intelligence, monitors it and writes a Monday Morning Brief.</p>
-<div class="panel">
-  <h2 style="margin-top:0">Company setup</h2>
-  <form method="post" action="/companies" class="row" data-slow="Creating company and starting research…">
-    <div class="grow"><label>Company name</label><input type="text" name="name" required placeholder="e.g. MeetUniversity"></div>
-    <div class="grow"><label>Website</label><input type="text" name="website" required placeholder="https://www.meetuniversity.com"></div>
-    <div><label>&nbsp;</label><button class="btn">Research company →</button></div>
+<section class="hero" id="start">
+  <h1>Know what is going on around any company</h1>
+  <p class="lead">Type a company and its website. You get its competitors, the news that matters and what to do about it, with a link to every source.</p>
+  {% if problem %}<div class="note bad" role="alert" style="margin:18px 0 0">{{ problem }}</div>{% endif %}
+  <form method="post" action="/companies" class="start" data-slow="Looking up the company…">
+    <div><label for="name">Company name</label><input id="name" type="text" name="name" value="{{ name }}" placeholder="Zerodha" autocomplete="organization" maxlength="80"></div>
+    <div><label for="website">Website</label><input id="website" type="text" name="website" value="{{ website }}" placeholder="zerodha.com" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="200"></div>
+    <button class="btn">Analyse company</button>
   </form>
-</div>
-<h2>Configured companies</h2>
-<table>
-<tr><th>Company</th><th>Website</th><th>Stage</th><th>Competitors</th><th>Approved sources</th><th>Records</th><th>Briefs</th></tr>
-{% for r in rows %}
-<tr><td><a href="/c/{{ r.id }}"><b>{{ r.name }}</b></a></td><td><a href="{{ r.website }}" target="_blank" rel="noopener">{{ r.domain }}</a></td>
-<td><span class="chip">{{ r.status }}</span></td><td>{{ r.competitors }}</td><td>{{ r.sources }}</td><td>{{ r['items'] }}</td><td>{{ r.briefs }}</td></tr>
-{% else %}<tr><td colspan="7" class="muted">No companies yet.</td></tr>{% endfor %}
-</table>
+  <p class="tiny" style="margin-top:10px">Takes about 1 to 2 minutes. No account needed.</p>
+</section>
+{% macro cards(rows) %}<div class="grid g3">{% for r in rows %}<a class="card co" href="/c/{{ r.id }}"><h3>{{ r.name }}</h3><div class="tiny">{{ r.domain }}{% if r.industry %} · {{ r.industry|trunc(44) }}{% endif %}</div>
+<div class="small muted" style="margin-top:9px">{% if r['items'] %}{{ r.competitors }} competitors, {{ r['items'] }} news items{% else %}Not finished yet{% endif %}</div></a>{% endfor %}</div>{% endmacro %}
+{% if mine %}<section style="margin-bottom:34px"><h2>Your companies</h2>{{ cards(mine) }}
+{% if not visitor.signed_in and ONLINE %}<p class="small muted" style="margin-top:12px"><a href="/account?new=1">Create a free account</a> to open them on another device too.</p>{% endif %}</section>{% endif %}
+{% if demos %}<section style="margin-bottom:40px"><h2>{{ 'Look at an example' if ONLINE or not mine else 'Saved companies' }}</h2>{{ cards(demos) }}</section>{% endif %}
+<section><h2>How it works</h2><ol class="steps3">
+<li><b>Reads</b><div class="small muted">It opens the company's website and works out what the business does.</div></li>
+<li><b>Compares</b><div class="small muted">It finds competitors and collects news, reviews and new rules in that market.</div></li>
+<li><b>Explains</b><div class="small muted">It ranks what matters, says why in plain words, and learns from what you mark as useful.</div></li></ol></section>
 {% endblock %}

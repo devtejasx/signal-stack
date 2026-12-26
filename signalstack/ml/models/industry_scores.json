@@ -1,0 +1,33 @@
+{
+ "trained_on": {
+  "facts": 25834,
+  "homepage": 2366
+ },
+ "C": 1.0,
+ "temperature": 0.8,
+ "industries": 30,
+ "homepage": {
+  "n": 297,
+  "top1": 0.603,
+  "top3": 0.798,
+  "baseline_most_common": 0.027,
+  "baseline_description_match": 0.418,
+  "when_sure": {
+   "share": 0.549,
+   "right": 0.767
+  },
+  "when_unsure": {
+   "right": 0.403
+  }
+ },
+ "common_mistakes": [
+  "Restaurants & food delivery -> Food & drinks (3)",
+  "Chemicals & mining -> Manufacturing & machinery (3)",
+  "Online shopping -> Retail stores (3)",
+  "Business software -> Cybersecurity (2)",
+  "Retail stores -> Online shopping (2)",
+  "Investing & wealth -> Banking & payments (2)",
+  "Games, toys & sports -> Business software (2)",
+  "Games, toys & sports -> Internet & social platforms (2)"
+ ]
+}

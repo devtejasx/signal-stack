@@ -399,12 +399,23 @@ def itunes_search(term: str, country: str = "in", limit: int = 5) -> list[dict]:
         return []
 
 
+_wiki_closed_until = 0.0
+_COMPANY_WORD = re.compile(r"\b(company|corporation|start-?up|platform|brand|bank|manufacturer|retailer|marketplace|service|provider|"
+                           r"business|firm|chain|airline|developer|publisher|website|app|conglomerate|organi[sz]ation|university)\b", re.I)
+
+
 def wikipedia_lookup(name: str, domain: str) -> dict | None:
+    global _wiki_closed_until
+    import time
+    if time.monotonic() < _wiki_closed_until:
+        return None
     f = fetcher()
     url = ("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=5&srsearch="
            + quote_plus(f'"{name}"'))
     r = f.get(url, check_robots=False)
     if not r.ok:
+        if r.status in (403, 429):  # Wikipedia does not want automated visits from here: leave it alone for an hour
+            _wiki_closed_until = time.monotonic() + 3600
         return None
     try:
         hits = json.loads(r.text).get("query", {}).get("search", [])
@@ -423,7 +434,7 @@ def wikipedia_lookup(name: str, domain: str) -> dict | None:
         for p in pages.values():
             links = [l.get("*", "") for l in p.get("extlinks", [])]
             extract = p.get("extract", "")
-            if any(domain in l for l in links) or name.lower() in extract.lower()[:300]:
+            if any(domain in l for l in links) or (name.lower() in extract.lower()[:300] and _COMPANY_WORD.search(extract[:300])):
                 return {"title": title, "url": f"https://en.wikipedia.org/wiki/{quote_plus(title.replace(' ', '_'))}",
                         "extract": extract[:3000], "domain_confirmed": any(domain in l for l in links)}
     return None

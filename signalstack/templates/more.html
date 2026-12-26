@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}<h1>More</h1><p class="muted">You rarely need these pages. They show how the work is done.</p>
+<div class="grid g2">{% for url, t, d in [('sources', 'News sources', 'See, add or remove the places we read. You can also upload your own files.'), ('settings', 'Schedule and email', 'Choose the day and time of the weekly report.'),
+('audits', 'Source check', 'Which sources stopped working or bring nothing new.'), ('runs', 'Activity log', 'Every run and every error, in detail.')] %}<a class="card co" href="/c/{{ company.id }}/{{ url }}"><h3>{{ t }}</h3><div class="small muted">{{ d }}</div></a>{% endfor %}</div>
+{% if can_change and company.owner %}<form method="post" action="/c/{{ company.id }}/delete" style="margin-top:34px" data-confirm="Delete {{ company.name }} and everything collected for it? This cannot be undone."><button class="btn red">Delete {{ company.name }}</button></form>{% endif %}{% endblock %}
