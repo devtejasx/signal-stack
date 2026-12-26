@@ -103,7 +103,9 @@ Per record (`analysis.py`), with **separate** measures:
 | Evidence strength | verification class (primary source 0.9, corroborated 0.8, internal 0.7, reported 0.6, user-generated 0.45) + corroboration |
 | Recency / novelty | exp(−age/10 d); 1 − max similarity to earlier records |
 
-`score = 0.30·relevance + 0.22·impact + 0.15·urgency + 0.11·reliability + 0.11·recency + 0.11·novelty`. Every record stores a
+`score = P(important) · (0.6 + 0.3·exp(−age/60 d) + 0.1·novelty)`, where P comes from a small logistic model over who the record is about, the event, the distance to the
+company's niche, relevance, source reliability and confirmations (`ml/importance.py`, trained in `ml_training/8_train_importance.py`). A single app review is never
+"important" on its own. Every record stores a
 plain-language explanation of why it ranked where it did. The LLM's self-reported confidence is stored but **never** enters the
 score. The top records are then interpreted by the LLM in batches (what happened — restricted to the evidence; material vs.
 general news; why it matters for this company's offerings/segments/priorities; business area; opportunity/threat; urgency;

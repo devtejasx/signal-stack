@@ -249,7 +249,7 @@ def research_company(company_id: int, ctx: JobContext | None = None, quick: bool
                 apps.append({"store": "apple", "app_id": a["trackId"], "name": a.get("trackName"), "country": cc,
                              "url": a.get("trackViewUrl"), "rating": a.get("averageUserRating"),
                              "rating_count": a.get("userRatingCount"), "seller": a.get("sellerName"), "genre": a.get("primaryGenreName"),
-                             "official": domain in seller_url, "about": clean_ws(a.get("description") or "")[:1500]})
+                             "official": domain in seller_url or name_l.replace(" ", "") in seller.replace(" ", ""), "about": clean_ws(a.get("description") or "")[:1500]})
         if apps:
             break
     apps.sort(key=lambda a: (not a["official"], -(a["rating_count"] or 0)))
@@ -277,7 +277,9 @@ def research_company(company_id: int, ctx: JobContext | None = None, quick: bool
 
     # ---------------------------------------------------------------- synthesis
     corpus = "\n\n".join(p["text"] for p in pages)
-    countries = _rank_countries(corpus, domain, find_countries(corpus))
+    # Where is it at home? Its own pages say so. News is only asked when its website could not be read: our news feed knows more about India.
+    said = "\n\n".join(p["text"] for p in pages if p["kind"] != "news") if any(p["kind"] == "homepage" for p in pages) else corpus
+    countries = _rank_countries(said, domain, find_countries(said))
     evidence = "\n\n".join(f"[{p['url']}] ({p['kind']})\n{truncate(p['text'], 2600 if p['kind'] == 'homepage' else 1500)}"
                            for p in pages)
     step(f"Synthesising profile with {llm.active_provider_label()}")
@@ -288,7 +290,8 @@ def research_company(company_id: int, ctx: JobContext | None = None, quick: bool
         own = [" ".join(f"{m['title']}. {m['snippet'][:200]}" for m in mentions[:8])]
     nav = [t for t, href in meta["links"][:80] if domain_of(href).endswith(domain) and t]
     profile = profile_builder.build(name, website, domain, title=meta["title"], description=meta["description"], headings=meta["headings"],
-                                    nav=nav, texts=own, countries=countries, known=known, extra_about=wiki["extract"] if wiki else "")
+                                    nav=nav, texts=own, countries=countries, known=known, extra_about=wiki["extract"] if wiki else "",
+                                    apps=apps, news=[m["title"] for m in mentions])
     if not isinstance(data, dict):
         used = "built-in ML"
     profile["coverage"] = _coverage(bool(home.ok and pages and pages[0]["kind"] == "homepage"), sum(len(t.split()) for t in own),
@@ -359,7 +362,8 @@ def research_company(company_id: int, ctx: JobContext | None = None, quick: bool
                 fact_rows.append(("assumption", "inference", a["statement"], None, a.get("basis") or "model inference"))
     else:
         opts = " or ".join(f"{INDUSTRIES[k]['label']} ({q:.0%})" for k, q in profile["industry_options"][:2])
-        fact_rows.append(("assumption", "industry", f"Industry: most likely {opts}", None, "our own machine-learning model, from the text we read"))
+        what = f"What it does: {profile['niche']}. " if profile.get("niche") else ""
+        fact_rows.append(("assumption", "industry", f"{what}Industry: most likely {opts}", None, "our own machine-learning model, from the text we read"))
         fact_rows.append(("assumption", "business_model", f"Business model: {profile['business_model']}", None, "our own machine-learning model"))
     if known:
         fact_rows.append(("fact", "background", known["about"], "https://www.dbpedia.org/", "built-in company list (DBpedia/Wikipedia)"))

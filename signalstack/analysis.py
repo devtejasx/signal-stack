@@ -24,7 +24,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from . import config, db, llm
-from .ml import events, ground, insight, learn, subject
+from .ml import events, ground, importance, insight, learn, subject
 from .ml.embed import embed
 from .jobs import JobContext
 from .profile import FIELD_LABEL, get_profile, interest_document, profile_summary_for_prompt
@@ -32,8 +32,6 @@ from .textutil import STOP, age_days, domain_of, tokens, truncate
 
 _vader = SentimentIntensityAnalyzer()
 NOT_MATERIAL = 0.55
-SIGNIFICANT_RELEVANCE, SIGNIFICANT_SCORE = 0.55, 0.46
-CLEAR_RELEVANCE, CLEAR_IMPACT = 0.45, 0.65
 _EVERGREEN = re.compile(r"^(how (to|do|does|can|much)|what (is|are)\b|do you know how|top \d+|\d+ best|best \d+|list of|beginner)|step[- ]by[- ]step|"
                         r"share price live|direct[ -]plan|direct[ -]growth|\bguide\b|^comment on:", re.I)
 
@@ -165,6 +163,7 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
     meaning = np.clip((embed(texts) @ embed(facets).T - 0.4) / 0.6, 0, 1)
     facet_sims = word_sims + 0.8 * meaning
     item_sims = cosine_similarity(Xi)
+    near_us = importance.closeness(texts, [i["title"] for i in items], importance.niche_of(p))
     targets = set(item_ids) if item_ids else None
     comp_by_id = {c["id"]: c["name"] for c in comps}
     rows: list[tuple[int, dict]] = []
@@ -211,8 +210,12 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         urgency = min(1.0, urgency)
         polarity = "threat" if threat_n > opp_n or (sent < -0.35 and threat_n) else "opportunity" if opp_n > threat_n else "neutral"
         polarity = insight.polarity_of(found["event"], about["kind"], part, polarity)
-        base = 0.30 * rel + 0.22 * impact + 0.15 * urgency + 0.11 * cred + 0.11 * recency + 0.11 * novelty
-        score = base * (0.35 + 0.65 * min(1.0, rel / 0.5))  # relevance gate: off-topic items cannot rank high
+        near = insight.closeness({**it, "relevance": rel}, about["kind"], src["type"])
+        review = it["title"].startswith("★")
+        chance = importance.probability({"kind": about["kind"], "review": review, "niche": float(near_us[idx, 0]), "words": float(near_us[idx, 1]), "relevance": rel,
+                                         "impact": found["impact"], "near": near, "credibility": cred, "corroborations": it["corroborations"]})
+        fresh = math.exp(-a / 60) if a is not None else 0.5  # "what matters now": last month counts more than half a year ago
+        score = chance * (0.6 + 0.3 * fresh + 0.1 * novelty)
         evergreen = (found["event"] == "guide" or bool(_EVERGREEN.search(it["title"]))) and src["type"] not in ("webpage", "site_updates")
         if evergreen:
             score *= 0.6
@@ -223,16 +226,18 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
         liked, weight, liked_why = taste.get(it["id"], (None, 0.0, ""))
         if liked is not None:  # up to 50 % higher or lower, depending on how many clicks there are to learn from
             score = min(1.0, score * (1 + weight * (2 * liked - 1)))
-        near = insight.closeness({**it, "relevance": rel}, about["kind"], src["type"])
-        clear = near == "near" and part == "doer" and found["impact"] >= CLEAR_IMPACT  # a clear event needs a little less relevance
-        significant = int(rel >= (CLEAR_RELEVANCE if clear else SIGNIFICANT_RELEVANCE) and score >= SIGNIFICANT_SCORE and not it["dup_of"]
-                          and not evergreen and insight.matters(found["event"], about["kind"], part, near))
+        enough = rel >= 0.55 if about["kind"] == "internal" else chance >= importance.IMPORTANT  # own files: what fits our topics goes into the report
+        significant = int(enough and not it["dup_of"] and not evergreen
+                          and insight.matters(found["event"], about["kind"], part, near))
         by_model = it["analysed_by"] not in (None, "rule-based", "built-in ML")  # a language model's own judgement is kept
         why = []
         if liked_why:
             why.append(liked_why)
         if evergreen:
             why.append("a guide or price page, not news")
+        if review:
+            why.append("one review alone says little; reviews count together in the report")
+        why.append(f"{chance:.0%} likely to matter")
         if minor:
             why.append("judged to have no real effect on this company")
         if top1 >= 0.15:
@@ -255,7 +260,7 @@ def score_items(company_id: int, item_ids: list[int] | None = None, ctx: JobCont
             "urgency": round(urgency, 3), "credibility": round(cred, 3), "recency": round(recency, 3),
             "novelty": round(novelty, 3), "evidence_strength": round(evidence, 3), "score": round(score, 3),
             "polarity": (it["polarity"] or polarity) if by_model else polarity,
-            "verification": verification, "significant": it["significant"] if by_model else significant,
+            "verification": verification, "significant": int(bool(it["significant"]) and not review) if by_model else significant,
             "subject": about["kind"], "subject_name": about["name"], "personal": None if liked is None else round(liked, 3),
             "explanation": "; ".join(why)}))
         n += 1
@@ -361,7 +366,8 @@ def interpret_items(company_id: int, limit: int | None = None, ctx: JobContext |
                     "analysis": analysis, "polarity": pol, "urgency": round(0.5 * (it["urgency"] or 0.5) + 0.5 * urg, 3),
                     "ai_confidence": _float_or_none(d.get("confidence")),
                     # material per the analyst AND not off-topic per the independent lexical measure
-                    "significant": int(material and (it["relevance"] or 0) >= 0.2 and (it["score"] or 0) >= 0.2),
+                    # ... and one app review alone is not news; reviews count together in the report
+                    "significant": int(material and (it["relevance"] or 0) >= 0.2 and not it["title"].startswith("★")),
                     "analysed_by": used, "analysed_at": db.now()})
             else:
                 db.update("items", it["id"], {"analysis": _rule_interpretation(company_id, it, p, sub, company["name"],

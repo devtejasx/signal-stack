@@ -27,6 +27,7 @@ from . import config, db
 SAMPLE = config.ROOT / "evals" / "sample.json"
 AI_MARKS = config.ROOT / "evals" / "ai_marks.json"
 NEW_ITEMS = config.ROOT / "evals" / "new_items.json"
+RANKING = config.ROOT / "evals" / "ranking_test.json"
 
 
 def sample() -> list[dict]:
@@ -99,6 +100,22 @@ def new_items() -> dict:
     return out
 
 
+def ranking_test() -> dict:
+    """Which news comes first, and are the competitors right? Old and new version on six companies nobody had looked at (marked by an AI assistant)."""
+    if not RANKING.exists():
+        return {}
+    d = json.loads(RANKING.read_text(encoding="utf-8"))
+
+    def share(rows: list[int]) -> float | None:
+        return sum(rows) / len(rows) if rows else None
+    out = {"companies": d["companies"], "industry": d["industry"]}
+    for name in ("before", "now"):
+        seen = [x for x in d["news"] if x[f"place_{name}"] is not None]
+        out[name] = {"top10": share([x["important"] for x in seen]), "top5": share([x["important"] for x in seen if x[f"place_{name}"] < 5]),
+                     "competitors": share([x["right"] for x in d["competitors"] if x[name]]), "industry": d["industry"][name] / d["industry"]["companies"]}
+    return out
+
+
 def results(marks: dict[str, dict] | None = None) -> dict:
     """Scores against a person's marks, or against the marks that are passed in."""
     rows = sample()
@@ -134,7 +151,7 @@ def main() -> None:
         return
     for who, r in (("a person", results()), ("an AI assistant", ai_results())):
         print("Marked by", who, json.dumps({k: v for k, v in r.items() if k != "wrong"}, indent=1))
-    print("New companies", json.dumps(new_items(), indent=1))
+    print("New companies", json.dumps(new_items(), indent=1), json.dumps(ranking_test(), indent=1))
 
 
 if __name__ == "__main__":

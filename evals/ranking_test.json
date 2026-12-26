@@ -1,0 +1,1157 @@
+{
+"marked_by": "an AI assistant, not a person",
+"date": "2026-12-26",
+"companies": [
+"Deliveroo",
+"Headspace",
+"Noise",
+"RentoMojo",
+"Shiprocket",
+"Trainline"
+],
+"how": "Six companies nobody had looked at were scanned by the old and by the new version on the same evening. The ten first important news items and the competitors of both were mixed and judged without knowing which version chose them. After the test one niche (furniture rental, for RentoMojo) was added and the weight of the industry model was raised from 0.1 to 0.3; the other five companies come out the same. The age of a record then got more weight; on the same news 17 instead of 16 of the first 29 items are important.",
+"industry": {
+"companies": 26,
+"before": 21,
+"now": 24,
+"exact_niche": 22
+},
+"news": [
+{
+"company": "Deliveroo",
+"title": "New app aims to improve safety for food delivery riders",
+"place_before": null,
+"place_now": 6,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Zomato, Swiggy are looting customers at checkout, says Raghav Chadha, explains how",
+"place_before": 2,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Apps like DoorDash or Uber Eats rely on a small group of superusers, new federal data shows",
+"place_before": null,
+"place_now": 8,
+"important": 1
+},
+{
+"company": "Deliveroo",
+"title": "★1 app review",
+"place_before": 5,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Zomato Now: Is Zomato Piloting Food Vending Machines? Gurugram Employee Shares Photo From Office",
+"place_before": null,
+"place_now": 7,
+"important": 1
+},
+{
+"company": "Deliveroo",
+"title": "Who really pays for the gig worker’s safety net?",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "UK’s biggest supermarket chain is offering FREE delivery slots from today just in time for Christmas",
+"place_before": null,
+"place_now": 9,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Swiggy Faces Rs 1.30 Lakh Odisha Consumer Commission Order Over Rs 17.58 Platform Fee",
+"place_before": null,
+"place_now": 3,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "★1 app review",
+"place_before": 0,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "★4 app review",
+"place_before": 1,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "★1 app review",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Olive Garden will soon be available to order on Uber Eats: What to know",
+"place_before": null,
+"place_now": 2,
+"important": 1
+},
+{
+"company": "Deliveroo",
+"title": "What happens when FSSAI suspends an eatery’s licence? Rules and penalties explained",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Spain's food delivery strike hits Glovo, Uber Eats and Just Eat at Christmas, threatens New Year",
+"place_before": 9,
+"place_now": 1,
+"important": 1
+},
+{
+"company": "Deliveroo",
+"title": "Olive Garden on Uber Eats Will Cost More Than Dining In",
+"place_before": null,
+"place_now": 5,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Maharashtra wants low-speed electric delivery bikes used by Zomato, Swiggy brought under registration, permit rules",
+"place_before": null,
+"place_now": 4,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "Zomato, Swiggy, Blinkit delivery bikes may need yellow number plates under Maharashtra's new rules",
+"place_before": 7,
+"place_now": 0,
+"important": 0
+},
+{
+"company": "Deliveroo",
+"title": "★5 app review",
+"place_before": 3,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "MHRA Consults On New Approach To Software And AI Medical Device Regulation",
+"place_before": 0,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Headspace",
+"title": "Medical device regulations seek to mirror medicines pathway and identifiers",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "MeditaDream, Free Meditation App to learn and explore",
+"place_before": null,
+"place_now": 2,
+"important": 1
+},
+{
+"company": "Headspace",
+"title": "Rapid expansion dents hospital chains’ margins",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "MHRA debuts draft guidance to streamline AI-enabled medical device regulation",
+"place_before": 5,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Headspace",
+"title": "EU Medical Device Regulation requirements for all device types, explained",
+"place_before": 3,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "Ayushman Bharat Digital Mission",
+"place_before": 7,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "India's digital health progress in 2026: Did smaller hospitals keep pace with large healthcare chains?",
+"place_before": 2,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "AI Mental Health Regulation: UK Launches Sandbox to Test Safety of AI Tools",
+"place_before": 1,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Headspace",
+"title": "Mental Health Market to Reach $537.97 Billion, Globally, by 2030 at 3.5% CAGR: Allied Market Research",
+"place_before": null,
+"place_now": 3,
+"important": 1
+},
+{
+"company": "Headspace",
+"title": "A “Finger-on-the-Pulse” Approach to Medical Device Compliance",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "New framework aims to make digital evidence credible for medical device regulation",
+"place_before": 9,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "Online Therapy",
+"place_before": null,
+"place_now": 0,
+"important": 0
+},
+{
+"company": "Headspace",
+"title": "EPFO new rules in 2026: PF withdrawal, minimum balance, auto-settlement – 7 changes you should know",
+"place_before": null,
+"place_now": 1,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "How AI descriptions of some home security cameras are causing ‘problems’ for users in US",
+"place_before": null,
+"place_now": 5,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "5 of the worst rated home security cameras, according to Consumer Reports",
+"place_before": null,
+"place_now": 6,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "India smartphone shipments set to fall 4% in 2027",
+"place_before": 7,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Noise Launches Noma: A New Home-Tech Brand Built To Make Modern Indian Homes Smarter, Simpler And More Intuitive",
+"place_before": null,
+"place_now": 0,
+"important": 1
+},
+{
+"company": "Noise",
+"title": "'Scale fast and leverage AI': IFA chief on how Indian consumer electronics startups can compete with giants",
+"place_before": 2,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Noise",
+"title": "Rajasthan plans over 550 CCTV cameras in border areas to strengthen security",
+"place_before": null,
+"place_now": 3,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Falling Memory Chip Prices Could Limit Further Demand Slump In India",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "2 chemical stocks in India’s Rs 1.27 lakh cr chip push. One supplies 10+ global chipmakers",
+"place_before": 9,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Is your home really secure, these home security cameras help you keep a constant eye",
+"place_before": null,
+"place_now": 9,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Installing security cameras at home? Best places to put them to prevent theft",
+"place_before": null,
+"place_now": 8,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Budget phones may disappear as India faces another year of shipment decline",
+"place_before": 1,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Apple expands smart home portfolio with three new devices",
+"place_before": null,
+"place_now": 4,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Noise Launches NOMA Home-Tech Brand In India, Makes Debut With Smart Air Purifiers",
+"place_before": null,
+"place_now": 2,
+"important": 1
+},
+{
+"company": "Noise",
+"title": "Phones below Rs 10,000 may vanish from India, overall market to shrink again in 2027",
+"place_before": 3,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Memory Chip Crunch Set To Pressure India’s Electronics Industry In 2027",
+"place_before": 0,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Noise",
+"title": "Noise enters home tech market in India, launches NOMA IntelliFlow air purifier range: Check price and features",
+"place_before": null,
+"place_now": 1,
+"important": 1
+},
+{
+"company": "Noise",
+"title": "India Smartphone shipments to decline second year in a row in 2027",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Smartphone shipments in India to fall again in 2027",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "Amazon launches AI store in India to help users shop smart devices easily",
+"place_before": null,
+"place_now": 7,
+"important": 0
+},
+{
+"company": "Noise",
+"title": "[SMM Flash] India Smartphone Shipments Expected to Fall for Second Straight Year in 2027, Prices Shift Upmarket",
+"place_before": 5,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Stocks To Buy: Newly listed firm can rise 37% in 'bull case' scenario, Motilal Oswal projects",
+"place_before": null,
+"place_now": 9,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "Accel's 11-Year Bet on RentoMojo Pays Off with Strong IPO Debut",
+"place_before": null,
+"place_now": 0,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "India's retail sector is chasing 10% growth in 2027, but shoppers may have other plans",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Rentomojo Ltd Upgraded to Hold as Technicals Improve and Financial Metrics Strengthen",
+"place_before": null,
+"place_now": 6,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "Why Less Could Be More For Indian Ecommerce In 2027",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Govt calls for e-commerce growth with buyer protection",
+"place_before": 2,
+"place_now": null,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "★5 app review",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "★3 app review",
+"place_before": 5,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Rentomojo shares surge 52% in 3 months from IPO price; Motilal Oswal initiates Buy, sets target price | What lies ahead?",
+"place_before": null,
+"place_now": 3,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "★1 app review",
+"place_before": 1,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "India's retail sector set for 10% growth in 2027",
+"place_before": 7,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Rentomojo IPO allotment today: Here's how to check status online on NSE, BSE and KFin Technologies",
+"place_before": null,
+"place_now": 7,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "HDFC Bank, Nestle India, Godawari Power, Rentomojo and more: Nirmal Bang shares New Year 2027 picks; check targets",
+"place_before": null,
+"place_now": 2,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "From online shopping to EVs: Consumer trends that shaped India in 2026",
+"place_before": 9,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "★1 app review",
+"place_before": 0,
+"place_now": null,
+"important": 0
+},
+{
+"company": "RentoMojo",
+"title": "Rentomojo makes a strong debut – Lists at 19% premium to issue price",
+"place_before": null,
+"place_now": 4,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "Buy Rentomojo; target of Rs 750: Motilal Oswal",
+"place_before": null,
+"place_now": 8,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "Newly-listed Rentomojo shares rise up to 9% post-strong revenue growth in June quarter",
+"place_before": null,
+"place_now": 5,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "Rentomojo readies for IPO: Files DRHP to raise Rs 150 crore; founder, investors to sell stake",
+"place_before": null,
+"place_now": 1,
+"important": 1
+},
+{
+"company": "RentoMojo",
+"title": "New ecommerce rules to kick in from January 1, target dark patterns, misleading discounts",
+"place_before": 3,
+"place_now": null,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Tight tanker supply lifts December freight rates for Russian crude to India",
+"place_before": 0,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket IPO allotment expected today, here's how to check status online and latest GMP",
+"place_before": null,
+"place_now": 2,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket Posts First-Ever Profit of Rs 59.5 Lakh in Q2 FY27",
+"place_before": null,
+"place_now": 7,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Asia-Europe shipping costs surge 39% in a month as port congestion, demand push rates up: Report",
+"place_before": 3,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket shares jump 10% as winning streak extends to 4th day; why is the newly listed stock rallying?",
+"place_before": null,
+"place_now": 6,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "★1 app review",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Hapag-Lloyd announces US$1,000 per-container freight rate hike on India–North America and Europe trade routes from January 2027",
+"place_before": 1,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket Accelerates Its AI-First Transformation, Bringing Intelligent Commerce Infrastructure to Indian SMBs.",
+"place_before": 7,
+"place_now": 0,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket IPO: Price band fixed at ₹92-97 per share. Here's date, size, & other key details",
+"place_before": null,
+"place_now": 1,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket share price surges 11% on BSE post strong debut on exchanges, check full details",
+"place_before": null,
+"place_now": 8,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Temasek-backed Shiprocket targets ₹7,057 crore valuation in trimmed IPO",
+"place_before": null,
+"place_now": 3,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Global Freight Rates Surge 130% Since February 2026, West Asia Tensions Raise Shipping Costs As India's Trade Grows",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "★1 app review",
+"place_before": 2,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Petrol, diesel prices today, December 26: Check how much does fuel cost in Delhi, Chennai, Bengaluru & more",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "How West Asia's Shipping Crisis Forced A Rerouting Of India's Trade In 2026",
+"place_before": 5,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "'Knock louder!' - Parcel delivery firms face stricter rules",
+"place_before": null,
+"place_now": 5,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "Shiprocket IPO Lists at 35% Premium: Should You Buy, Sell or Hold?",
+"place_before": null,
+"place_now": 4,
+"important": 1
+},
+{
+"company": "Shiprocket",
+"title": "Silent deliveries and sodden packages: tales from Britain’s parcel frontline",
+"place_before": null,
+"place_now": 9,
+"important": 0
+},
+{
+"company": "Shiprocket",
+"title": "China-India Container Freight Rates More Than Double As Surging Imports, Vessel Shortages Drive Up Shipping Costs",
+"place_before": 9,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★1 app review",
+"place_before": 2,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "UK government plans rail fare cap and free bus travel for teens",
+"place_before": null,
+"place_now": 8,
+"important": 1
+},
+{
+"company": "Trainline",
+"title": "Mumbai Local Train: Passenger Allegedly Uses AI-Generated Fake RailOne App To Travel Ticketless, 65 Bogus Tickets Found On iPhone",
+"place_before": null,
+"place_now": 4,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "ixigo to acquire up to 62.66% stake in Yatra in ₹1,081 crore deal",
+"place_before": null,
+"place_now": 5,
+"important": 1
+},
+{
+"company": "Trainline",
+"title": "The UK is introducing a cap on rail fares for 16- and 17-year-olds",
+"place_before": null,
+"place_now": 9,
+"important": 1
+},
+{
+"company": "Trainline",
+"title": "ixigo’s Great Indian Travel Index 2026: pilgrimage bus bookings up 39%, hotels up 116%",
+"place_before": null,
+"place_now": 1,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "Suezmaxes Take Centre Stage in Greek Tanker Investment as Atlantic Freight Rates Surge",
+"place_before": 6,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "Global freight costs surge 130% as Middle East tensions continue to rattle shipping routes: Report",
+"place_before": 3,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★1 app review",
+"place_before": 5,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "Uber Expands European Rail Booking With UK Season Tickets and French Train Services",
+"place_before": null,
+"place_now": 6,
+"important": 1
+},
+{
+"company": "Trainline",
+"title": "Where have Ola cabs gone? Why users are switching amid company's default",
+"place_before": 7,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "Product tanker term rates rise as Union Maritime adds modern duo",
+"place_before": 4,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★1 app review",
+"place_before": 0,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "UK rail fare reform risks ‘serious overcrowding’ on trains, warn experts",
+"place_before": null,
+"place_now": 7,
+"important": 1
+},
+{
+"company": "Trainline",
+"title": "Faster Tatkal, improved interface: IRCTC to launch new website for train ticket booking today; here's what changes",
+"place_before": null,
+"place_now": 3,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "RedBus, travel co ordered to pay Rs 10,000 compensation after man's Rs 600 ticket was cancelled 17 minutes before departure",
+"place_before": null,
+"place_now": 0,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★1 app review",
+"place_before": 9,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★5 app review",
+"place_before": 8,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "★1 app review",
+"place_before": 1,
+"place_now": null,
+"important": 0
+},
+{
+"company": "Trainline",
+"title": "UTS Train Ticket Booking App To Be Discontinued In Mumbai In Two Days: How To Transition To RailOne Easily",
+"place_before": null,
+"place_now": 2,
+"important": 0
+}
+],
+"competitors": [
+{
+"company": "Deliveroo",
+"competitor": "Zomato",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Deliveroo",
+"competitor": "Ricky's All Day Grill",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "Deliveroo",
+"competitor": "EatSure",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Deliveroo",
+"competitor": "Uber Eats",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Deliveroo",
+"competitor": "Swiggy",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Deliveroo",
+"competitor": "The Keg",
+"before": 1,
+"now": 1,
+"right": 0
+},
+{
+"company": "Deliveroo",
+"competitor": "EatClub",
+"before": 1,
+"now": 0,
+"right": 1
+},
+{
+"company": "Deliveroo",
+"competitor": "bigbasket",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Headspace",
+"competitor": "Patient UK",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Headspace",
+"competitor": "Docon",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Headspace",
+"competitor": "Balance",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Headspace",
+"competitor": "Calm",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Headspace",
+"competitor": "Insight Timer",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Headspace",
+"competitor": "Balance My Hormones",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Headspace",
+"competitor": "Getstoic",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Headspace",
+"competitor": "Wysa",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Noise",
+"competitor": "The Official Wyze App",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "Noise",
+"competitor": "Vu Televisions",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Noise",
+"competitor": "Micromax Informatics",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Noise",
+"competitor": "IBall",
+"before": 1,
+"now": 0,
+"right": 1
+},
+{
+"company": "Noise",
+"competitor": "Havells",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Noise",
+"competitor": "Onida Electronics",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Amazon",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Reliance Fresh",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Meesho",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Omaxe",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Pronto",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "VGN Projects Estates",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "bigbasket",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "NoBroker",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "OpenRent",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "AJIO",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "Cashify",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "RentoMojo",
+"competitor": "London Central Portfolio",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "Shiprocket",
+"competitor": "Transworld Group",
+"before": 1,
+"now": 1,
+"right": 0
+},
+{
+"company": "Shiprocket",
+"competitor": "Wefast",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Shiprocket",
+"competitor": "Uber",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Shiprocket",
+"competitor": "DHL",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Shiprocket",
+"competitor": "Driver Logistics",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Shiprocket",
+"competitor": "inDrive",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Shiprocket",
+"competitor": "Borzo",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Trainline",
+"competitor": "Train Ticket App",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Trainline",
+"competitor": "Uber",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Trainline",
+"competitor": "Ola",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Trainline",
+"competitor": "Rapido",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Trainline",
+"competitor": "ixigo",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Trainline",
+"competitor": "FlixTrain",
+"before": 1,
+"now": 1,
+"right": 1
+},
+{
+"company": "Trainline",
+"competitor": "Wheely",
+"before": 1,
+"now": 0,
+"right": 0
+},
+{
+"company": "Trainline",
+"competitor": "Ticketleap",
+"before": 0,
+"now": 1,
+"right": 0
+},
+{
+"company": "Trainline",
+"competitor": "redBus",
+"before": 0,
+"now": 1,
+"right": 1
+},
+{
+"company": "Trainline",
+"competitor": "Trybooking",
+"before": 0,
+"now": 1,
+"right": 0
+}
+]
+}

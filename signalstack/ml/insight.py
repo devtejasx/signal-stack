@@ -9,7 +9,7 @@ from __future__ import annotations
 from ..textutil import truncate
 from . import events
 
-VERSION = "2"  # raise it when the wording or the rules change: stored notes are then written again at the next start
+VERSION = "3"  # raise it when the wording or the rules change: stored notes are then written again at the next start
 
 AREA = {"regulation": "compliance", "pricing": "pricing", "product_launch": "product", "funding": "strategy",
         "partnership": "partnerships", "expansion": "strategy", "complaint": "customer_success", "demand_data": "marketing",

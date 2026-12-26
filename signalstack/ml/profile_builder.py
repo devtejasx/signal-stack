@@ -10,7 +10,7 @@ import re
 import numpy as np
 
 from ..textutil import clean_ws, key_phrases, tokens, truncate
-from . import industry
+from . import industry, niches
 from .embed import embed
 from .industries import INDUSTRIES, watch_list
 
@@ -49,8 +49,8 @@ def describe(title: str, description: str, headings: list[str], text: str) -> st
 
 def guess_industry(text: str, known: str | None = None) -> list[tuple[str, float]]:
     pred = industry.predict([text])[0]
-    if known in INDUSTRIES:  # listed in the built-in company list
-        pred = [(known, max(0.9, dict(pred)[known]))] + [(k, p * 0.1) for k, p in pred if k != known]
+    if known in INDUSTRIES:  # The built-in company list counts as much as our model, not more: it calls the eyewear shop Lenskart a manufacturer.
+        pred = sorted(((k, (p + (k == known)) / 2) for k, p in pred), key=lambda x: -x[1])
     return pred
 
 
@@ -137,7 +137,8 @@ def keywords(texts: list[str], doc: str, name: str, search: list[str], n: int = 
 
 
 def build(name: str, website: str, domain: str, *, title: str = "", description: str = "", headings: list[str] = (), nav: list[str] = (),
-          texts: list[str] = (), countries: list[str] = (), known: dict | None = None, extra_about: str = "") -> dict:
+          texts: list[str] = (), countries: list[str] = (), known: dict | None = None, extra_about: str = "", apps: list[dict] = (),
+          news: list[str] = ()) -> dict:
     """Profile fields plus how each was decided. Works with nothing but a name."""
     main_text = texts[0] if texts else ""
     about = extra_about or (known or {}).get("about", "")
@@ -147,17 +148,27 @@ def build(name: str, website: str, domain: str, *, title: str = "", description:
     basis = doc if len(doc) > 80 else ""
     guess_text = " ".join(x for x in (basis, about) if x) or f"{name}. {re.sub(r'[^a-z]+', ' ', domain.split('.')[0].lower())}"
     ranked = guess_industry(guess_text, (known or {}).get("industry"))
+    head = clean_ws(f"{title}. {description}")
+    app = next((t for t in texts if apps and t.startswith(apps[0]["name"])), "") or (f"{apps[0]['name']}. {apps[0].get('genre') or ''}" if apps else "")
+    niche = niches.choose({"head": "" if is_junk(head) else head, "app": app[:700], "about": extra_about[:500], "known": (known or {}).get("about", "")[:300],
+                           "headings": ". ".join(headings[:10]), "body": (texts[0] if texts else "")[:800], "news": " ".join(news[:6])}, dict(ranked))
+    if niche and niche["score"] >= niches.UNSURE:
+        ranked = niche["options"]
+    else:
+        niche = None
     top, p = ranked[0]
     if not basis and not about and main_text:
         guess_text = main_text
     lands = list(dict.fromkeys(([known["country"]] if known and known.get("country") else []) + list(countries)))
     watch = watch_list(top, lands)
+    if niche:
+        watch = niches.watch_list(niche, watch, lands[0] if lands else "")
     summary, source = best_summary(name, description, about, main_text)
     return {
         "name": name, "website": website, "domain": domain,
-        "summary": summary or f"We could not read enough about {name} yet. Judging by the name, it may be in {INDUSTRIES[top]['label'].lower()}.",
+        "summary": summary or f"We could not read enough about {name} yet. Judging by what we found, it may be in {(niche or INDUSTRIES[top])['label'].lower()}.",
         "summary_source": source or "guess",
-        "industry": INDUSTRIES[top]["label"], "industry_key": top, "industry_confidence": round(p, 2),
+        "industry": (niche or INDUSTRIES[top])["label"], "industry_key": top, "niche": niche["label"] if niche else "", "industry_confidence": round(p, 2),
         "industry_options": [[k, round(q, 3)] for k, q in ranked[:3]],
         "business_model": business_model(guess_text, top),
         "offerings": offerings(list(headings), list(nav), name, guess_text),

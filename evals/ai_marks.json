@@ -1,7 +1,7 @@
 {
  "marked_by": "an AI assistant, not a person",
  "date": "2026-12-26",
- "note": "Marked from the title and text only, before looking at the app's answers. The importance rules were tuned earlier with other AI-made judgements on the same demo companies, so the importance scores are much too high for a new company: see new_items.json, which also holds the test of the explanations.",
+ "note": "Marked from the title and text only, before looking at the app's answers. The importance rules were tuned earlier with other AI-made judgements on the same demo companies, so the importance scores are much too high for a new company: see ranking_test.json (which news comes first) and new_items.json (explanations).",
  "marks": {
   "9be9ef184f15d875": {
    "subject": "market",

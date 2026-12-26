@@ -26,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from . import adapters, config, db, llm
 from .fetch import fetcher
 from .jobs import JobContext
-from .ml import company_kb, industry, profile_builder
+from .ml import company_kb, industry, niches, profile_builder
 from .ml.embed import similarity
 from .ml.industries import APP_SEARCH
 from .profile import get_profile, interest_document, profile_summary_for_prompt
@@ -175,6 +175,14 @@ def _same_business(company_id: int, p: dict, c: dict) -> tuple[bool, str]:
     m = c.get("meta") or {}
     theirs = profile_builder.describe(m.get("title", ""), m.get("description", ""), m.get("headings", []), c.get("homepage_text", ""))
     meaning = float(similarity([mine], [theirs])[0, 0])
+    ours = p.get("niche")
+    if ours and p.get("coverage", {}).get("level") != "low":  # the finer comparison: a taxi app is not a rival of a scooter maker
+        c["meaning"] = meaning
+        near = niches.nearest(f"{m.get('title', '')}. {m.get('description', '')}. {'. '.join(m.get('headings', [])[:8])}. {c.get('homepage_text', '')[:600]}")
+        close = max(niches.alike(ours, x) for x in near[:2])
+        ok = ours in near and meaning >= 0.4 or close >= 0.8 and meaning >= 0.5
+        return ok, (f"It is in the same line of business ({near[0].lower()})" if ok else f"It looks like {near[0].lower()}, not {ours.lower()}") + \
+            f"; its website is {meaning:.0%} similar in meaning"
     kinds = [k for k, q in industry.predict([theirs])[0][:2] if q >= 0.15]
     own = [k for k, _ in p.get("industry_options", [])[:2]] or [k for k, _ in industry.predict([mine])[0][:2]]
     same = bool(set(kinds) & set(own))
@@ -279,7 +287,8 @@ def discover_competitors(company_id: int, step, quick: bool = False) -> list[dic
         add(name, "", "Named by the founder in the interview", "founder")
 
     # Look-alikes from the built-in company list: works offline and without a language model.
-    text = f"{p.get('summary', '')} {', '.join(p.get('offerings', [])[:6])} {', '.join(p.get('category_keywords', [])[:4])}"
+    niche = niches.find(p.get("niche") or "")
+    text = f"{p.get('summary', '')} {', '.join(p.get('offerings', [])[:6])} {', '.join(p.get('category_keywords', [])[:4])} {(niche or {}).get('about', '')}"
     ranked = [(k, q) for k, q in p.get("industry_options", [])] or industry.predict([text])[0][:3]
     for a in company_kb.look_alikes(text, ranked, p.get("geographies", []), 8 if quick else 12,
                                     {company["domain"], company_kb.norm(company["name"])}):
@@ -295,7 +304,7 @@ def discover_competitors(company_id: int, step, quick: bool = False) -> list[dic
         genre, cc = apps[0].get("genre"), apps[0].get("country") or "in"
         top = (ranked[0][0] if ranked else "")
         own_words = [x.lower().replace("-", " ") for x in p.get("offerings", [])[:3] if company["name"].lower() not in x.lower()]
-        queries = [*(APP_SEARCH.get(top) or own_words)[:1 if quick else 2], company["name"]]
+        queries = [*((niche or {}).get("search") or APP_SEARCH.get(top) or own_words)[:1 if quick else 2], company["name"]]
         found: dict[str, dict] = {}
         for query in queries:
             for a in adapters.itunes_search(query, cc, 15):
@@ -429,7 +438,7 @@ def discover_competitors(company_id: int, step, quick: bool = False) -> list[dic
         else:  # no language model: our own models decide
             same, how = _same_business(company_id, p, c)
             evidence = f"{how}. {evidence}"
-            if ("founder" in c["via"] or same or (strong and c.get("meaning", 0) >= 0.4 and p.get("coverage", {}).get("level") != "low")) and approved < (6 if quick else 10):
+            if ("founder" in c["via"] or same or (not niche and strong and c.get("meaning", 0) >= 0.4 and p.get("coverage", {}).get("level") != "low")) and approved < (6 if quick else 10):
                 c["status"] = "approved"
                 approved += 1
             else:

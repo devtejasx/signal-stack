@@ -19,7 +19,7 @@ from . import (adapters, analysis, ask, auth, brief, changes, config, context, d
                scheduler)
 from .internal import ingest_upload
 from .jobs import is_running, mark_stale_runs, run_in_background, run_job
-from .ml import company_kb
+from .ml import company_kb, niches
 from .profile import FIELD_LABEL, INTEL_FIELDS, get_profile, save_profile
 from .textutil import domain_of, truncate
 
@@ -312,7 +312,7 @@ def accuracy_page(request: Request):
     rows = evaluate.sample()
     left = [r for r in rows if r["id"] not in marked]
     return render(request, "accuracy.html", item=left[0] if left and not config.ONLINE else None, r=evaluate.results(), left=len(left),
-                  ai=evaluate.ai_results(), fresh=evaluate.new_items(), model=_model_card())
+                  ai=evaluate.ai_results(), fresh=evaluate.new_items(), rank=evaluate.ranking_test(), niches=len(niches.table()), model=_model_card())
 
 
 def _model_card() -> dict:

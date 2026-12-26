@@ -334,7 +334,7 @@ def test_full_scan_without_internet_still_gives_a_result(monkeypatch):
         assert j["status"] == "success", j["error"]
     from signalstack.profile import get_profile
     p = get_profile(cid)
-    assert p["industry"] == "IT services" and p["coverage"]["level"] == "partial" and pipeline.scan_position(cid) == 4
+    assert p["industry_key"] == "it_services" and p["niche"] and p["coverage"]["level"] == "partial" and pipeline.scan_position(cid) == 4
 
 
 def test_ai_marks_are_never_shown_as_a_persons(site):

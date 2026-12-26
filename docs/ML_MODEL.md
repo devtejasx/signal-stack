@@ -6,6 +6,8 @@ Signal Stack works without any AI service. These models ship with the project (a
 |---|---|---|
 | Word vectors (`ml/embed.py`) | Compare texts by meaning | Distilled from all-MiniLM-L6-v2 (Apache-2.0): every word piece was passed through the model once, reduced to 256 numbers with PCA. Common words count less |
 | Industry model (`ml/industry.py`) | Pick one of 30 industries from a website | Logistic regression on sentence vectors + words, trained on 2,366 real homepages and 25,834 DBpedia company records |
+| Niches (`ml/niches.py`) | Say exactly what the company does, and which words to search news with | 186 hand-written niches; the closest one to the company's own words (vectors), with a say for the industry model |
+| Importance (`ml/importance.py`) | Put the news that matters first | Logistic regression with 10 facts (who, what, how close ...), trained on 381 records of 20 companies marked by an AI assistant |
 | Company list (`ml/company_kb.py`) | Look a company up and find similar ones, offline | 27,673 active companies from DBpedia (CC BY-SA 3.0) |
 | Story matcher (`ml/stories.py`) | Join reports of the same event | Meaning + shared names and numbers + at most 4 days apart |
 | Fact check (`ml/ground.py`) | Catch invented numbers and names | Every number and name must be in the cited source |
@@ -47,13 +49,35 @@ explanation in random order without labels. After each test the mistakes were us
 * In test 4 the explanations of items shown as important were right in 29 of 33 cases (before: 26).
 * The gain differs a lot between companies, and test 4 alone is too small to prove it (10 explanations better, 6 worse). All four together: 59 % before, 71 % after.
 * The trained part helps little: on 291 headlines that no rule could read it answered 30 and was right in 23 (20 exact answers, 14 right; 10 times only the topic, 9 right).
-* **Importance is the weak point.** In test 4 only 5 of the 33 items called important were marked important, and 5 of 15 important ones were found, the same as
-  before. On the three demo companies the numbers look far better (81 % and 86 %), because the app was built with them.
+* These tests also showed that the *choice* of important news was poor: in test 4 only 5 of 33. The next part is about that.
+
+## Does the important news come first?
+
+Two causes were found. **The industry was too coarse or wrong:** the built-in list calls Lenskart a manufacturer, and Strava ("Games, toys & sports") got news about
+mobile games. **The ranking counted shared words:** a review with the word "shopping" ranked like a new law, although 0 of 90 single reviews had been marked important.
+
+Six companies nobody had looked at (Shiprocket, Deliveroo, Noise, Headspace, Trainline, RentoMojo) were scanned by the old and the new version on the same evening. An
+AI assistant judged the mixed results without knowing which version chose them (`evals/ranking_test.json`):
+
+| | Before | Now |
+|---|---|---|
+| Of the first 5 news items, really important | 6 of 30 (20 %) | 16 of 29 (**55 %**) |
+| Of the first 10 | 9 of 60 (15 %) | 31 of 54 (**57 %**) |
+| Competitors that really compete | 12 of 35 (34 %) | 16 of 28 (**57 %**) |
+| Industry right, 26 other well-known companies | 21 | **24** (exact niche: 22) |
+
+* Two of the six niches were wrong in this test: Noise (smart home instead of wearables) and RentoMojo (there was no niche for furniture rental; it was added afterwards).
+* Also after the test, the age of a record got more weight in the order. On the same news 17 instead of 16 of the first 29 items are important; the table shows the
+  tested version.
+* On 317 websites of all kinds the niches do not improve the industry guess: 58 % first choice, 60 % for the industry model alone. They help for brands that sell to people.
+* The importance model learned from one AI assistant's opinion of what matters to a founder. With each company left out of the training once, 53 % of the best five were
+  right. A person's marks, and the Useful / Not useful buttons, should replace that opinion over time.
+* News about the company itself ranks high, so a freshly listed company sees many reports about its own shares.
 
 ## Other settings that were measured
 
-* **Importance:** adding meaning to word matching raised the agreement (AUC) with 162 earlier judgements from 0.65 to 0.74. Those judgements were made by a
-  language model and the setting was chosen on the same 162 items, so this is a hint, not a proof. The page `/accuracy` measures it with human answers; until those exist it shows an AI assistant's marks, clearly named as such.
+* **Relevance** (one of the facts behind the importance): adding meaning to word matching raised the agreement (AUC) with 162 earlier judgements from 0.65 to 0.74. Those
+  judgements were made by a language model and the setting was chosen on the same 162 items, so this is a hint, not a proof. The page `/accuracy` measures it with human answers; until those exist it shows an AI assistant's marks, clearly named as such.
 * **Same story:** on the demo data 30 reports were joined into 14 stories. Read by eye, one join looked wrong.
 
 ## Train it again
@@ -67,4 +91,5 @@ python ml_training/4_train_industry.py
 python ml_training/5_build_company_list.py
 python ml_training/6_fetch_headlines.py        # about 20 minutes, the same public news feed the app reads
 python ml_training/7_train_events.py
+python ml_training/8_train_importance.py       # prints the numbers for ml/importance.py
 ```
