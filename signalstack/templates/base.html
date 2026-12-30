@@ -3,7 +3,8 @@
 <title>{% block title %}{% if company %}{{ company.name }} · {% endif %}Signal Stack{% endblock %}</title>
 <meta name="description" content="Type a company and its website. Signal Stack reads the news, follows its competitors and tells you what matters, with a link to every source.">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/style.css?v=2"><script src="/static/app.js?v=2" defer></script></head>
+<link rel="stylesheet" href="/static/style.css?v=2"><script src="/static/app.js?v=2" defer></script>
+{% if ONLINE %}<script defer src="/_vercel/insights/script.js"></script>{% endif %}</head>
 <body>
 
 <header class="top"><div class="wrap{{ ' in' if company }}">
